@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&display=swap" rel="stylesheet">
+<title>InnoSkin — Tableau de Bord Interactif 2027 (DZD)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #1E254B;
+    --bg: #F4F6FA;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --muted: #64748B;
+    --pink-input: #FADCE3;
+    --blue-hdr: #9CC2E6;
+    --roi-good: #C6EFCE;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+  }
+  aside {
+    width: 268px;
+    background: var(--navy);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; bottom: 0; left: 0;
+    z-index: 30;
+    padding: 20px 14px;
+    gap: 10px;
+  }
+  .brand {
+    background: #fff;
+    color: var(--navy);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 800;
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+  .brand small { font-size: 10px; font-weight: 600; color: var(--muted); display: block; text-transform: uppercase; }
+  .nav-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: #CBD5E1;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .nav-btn.active { background: #fff; color: var(--navy); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .sidebar-footer { margin-top: auto; font-size: 11px; color: #94A3B8; line-height: 1.5; padding: 0 6px; }
+
+  main { margin-left: 268px; flex: 1; padding: 24px 28px 60px; max-width: 1620px; }
+  header.topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+  header.topbar h1 { margin: 0; font-size: 23px; color: var(--navy); }
+  header.topbar p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { background: var(--navy); color: #fff; border: none; padding: 9px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn.secondary { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+  .btn.danger { background: #FEE2E2; color: #991B1B; }
+
+  .filter-bar {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap;
+    align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .gamme-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .gamme-pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+    border-radius: 999px; border: 1.5px solid var(--border); background: #F8FAFC;
+    font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none;
+  }
+  .gamme-pill.active { background: #fff; box-shadow: 0 2px 8px rgba(15,23,42,.08); }
+  .gamme-pill:not(.active) { opacity: .45; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px 18px; border-top: 4px solid var(--navy); }
+  .kpi .label { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .kpi .val { font-size: 21px; font-weight: 800; color: var(--navy); margin: 5px 0 3px; }
+  .kpi .sub { font-size: 12px; color: #16A34A; font-weight: 600; }
+
+  .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; margin-bottom: 18px; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; color: var(--navy); }
+  .card .desc { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+  .chart-wrap { position: relative; height: 310px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { background: #F8FAFC; color: var(--navy); font-weight: 700; position: sticky; top: 0; }
+  tr.total-row td { font-weight: 800; background: #EEF2FF; color: var(--navy); }
+
+  .promo-banner {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    background: #F8FAFC; border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 16px;
+  }
+  .roi-badge { background: #16A34A; color: #fff; font-weight: 800; padding: 8px 16px; border-radius: 8px; font-size: 14px; }
+  .formula-box { background: #E2E8F0; color: #1E293B; font-weight: 700; padding: 12px 18px; border-radius: 10px; font-size: 14px; }
+  th.promo-blue { background: var(--blue-hdr); color: #0F172A; text-align: center; }
+  td.pink-cell { background: var(--pink-input) !important; padding: 4px; }
+  td.pink-cell input, td.pink-cell select {
+    width: 100%; min-width: 84px; border: 1px solid #E5A9B8; border-radius: 6px;
+    background: rgba(255,255,255,.85); padding: 5px 6px; font-size: 12px; font-family: inherit;
+  }
+  td.calc-cell { font-weight: 700; background: #F8FAFC; }
+  .new-prod-text { color: #16A34A !important; font-weight: 700; }
+
+  .red-prod-text { color: #DC2626 !important; font-weight: 700; }
+  tr.red-prod-row td:first-child, tr.red-prod-row td:nth-child(2) { color: #DC2626 !important; font-weight: 700; }
+  .green-prod-text { color: #16A34A !important; font-weight: 700; }
+  tr.green-prod-row td:first-child, tr.green-prod-row td:nth-child(2) { color: #16A34A !important; font-weight: 700; }
+
+  tr.new-prod-row td:first-child, tr.new-prod-row td:nth-child(2) { color: #14532D !important; font-weight: 700; }
+  td.roi-good { background: var(--roi-good) !important; color: #14532D; font-weight: 800; }
+  td.roi-warn { background: #FEF3C7 !important; color: #92400E; font-weight: 800; }
+  td.roi-bad { background: #FEE2E2 !important; color: #991B1B; font-weight: 800; }
+
+  input.cell-edit, select.cell-select {
+    padding: 5px 7px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 12px; font-family: inherit; background: #fff;
+  }
+  input.cell-edit { width: 108px; text-align: right; }
+
+  td.att-good { background: #DCFCE7 !important; color: #166534; font-weight: 800; }
+  td.att-mid { background: #FEF9C3 !important; color: #854D0E; font-weight: 800; }
+  td.att-low { background: #FEE2E2 !important; color: #991B1B; font-weight: 800; }
+  input.m-input { width: 74px; text-align: right; padding: 4px 6px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  input.m-target { background: #FDF2F8; border-color: #F472B6; }
+  input.m-actual { background: #EFF6FF; border-color: #60A5FA; }
+  .num-fmt { font-variant-numeric: tabular-nums; }
+  .badge-good { background:#DCFCE7; color:#166534; font-weight:800; padding:4px 10px; border-radius:999px; display:inline-block; font-size:11.5px; }
+  .badge-mid { background:#FEF9C3; color:#854D0E; font-weight:800; padding:4px 10px; border-radius:999px; display:inline-block; font-size:11.5px; }
+  .badge-bad { background:#FEE2E2; color:#991B1B; font-weight:800; padding:4px 10px; border-radius:999px; display:inline-block; font-size:11.5px; }
+  td.cell-good { background:#DCFCE7 !important; color:#166534; font-weight:800; }
+  td.cell-mid { background:#FEF9C3 !important; color:#854D0E; font-weight:800; }
+  td.cell-bad { background:#FEE2E2 !important; color:#991B1B; font-weight:800; }
+  .ratio-bar-wrap { width:120px; height:10px; background:#E2E8F0; border-radius:999px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
+  .ratio-bar-fill { height:100%; border-radius:999px; }
+
+  .btn.save-btn { background: #16A34A; color: #fff; font-weight: 700; box-shadow: 0 3px 10px rgba(22,163,74,.25); }
+  .btn.save-btn:hover { background: #15803D; }
+  .save-stamp {
+    background: #EEF2FF; color: var(--navy); border: 1px solid #C7D2FE;
+    padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 600;
+  }
+
+  .ytd-card-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+  .ytd-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .ytd-month-select { padding:6px 10px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:var(--navy); font-weight:700; font-size:12.5px; cursor:pointer; }
+  .ytd-sep-ca { border-right:3px solid #0284C7 !important; }
+  .ytd-legend { display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px; color:var(--muted); font-weight:600; }
+  .ytd-legend span { display:inline-flex; align-items:center; gap:5px; }
+  .status-dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex-shrink:0; }
+  .status-dot.red { background:#DC2626; }
+  .status-dot.yellow { background:#EAB308; }
+  .status-dot.light-green { background:#4ADE80; }
+  .status-dot.dark-green { background:#15803D; }
+  table.ytd-table th { background:#8ED1E8; color:#0F172A; font-weight:800; text-align:center; }
+  table.ytd-table tr.gamme-row td { background:#E0F2FE; color:#0F172A; font-weight:800; }
+  table.ytd-table tr.prod-row td { background:#FFFFFF; color:#334155; font-size:12.5px; }
+  table.ytd-table tr.prod-row td:first-child { padding-left:26px; }
+  table.ytd-table tr.total-row td { background:#0F172A; color:#FFFFFF; font-weight:800; }
+  .pct-pill { display:inline-flex; align-items:center; gap:6px; font-weight:800; font-variant-numeric:tabular-nums; }
+
+  .toast {
+    position: fixed; right: 22px; bottom: 22px; background: var(--navy); color: #fff;
+    padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(15,23,42,.25); opacity: 0; pointer-events: none;
+    transition: opacity .25s ease; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  @media (max-width: 980px) {
+    aside { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; }
+    main { margin-left: 0; }
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+
+  .welcome-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: linear-gradient(135deg, #EEF2FF 0%, #F4F6FA 55%, #E0E7FF 100%);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .welcome-overlay.hidden { display: none; }
+  .welcome-card {
+    width: 100%; max-width: 620px; background: #FFFFFF;
+    border: 1px solid #CBD5E1; border-radius: 24px;
+    padding: 36px 38px; box-shadow: 0 24px 60px rgba(30, 37, 75, 0.14);
+    text-align: center;
+  }
+  .welcome-title {
+    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-weight: 800; font-size: clamp(28px, 4.5vw, 42px);
+    letter-spacing: -0.02em; color: #18224F; margin: 0 0 8px;
+    text-transform: uppercase;
+  }
+  .welcome-sub { color: var(--muted); font-size: 14px; margin: 0 0 26px; }
+  .user-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+  .user-btn {
+    padding: 14px 16px; border-radius: 14px; border: 2px solid #E2E8F0;
+    background: #F8FAFC; color: #18224F; font-family: 'Poppins', sans-serif;
+    font-weight: 700; font-size: 15px; cursor: pointer; transition: all .15s ease;
+  }
+  .user-btn[data-user="Loubna"]:hover,
+  .user-btn[data-user="Loubna"].active { border-color: #DB2777; background: #EC4899; color: #FFFFFF; box-shadow: 0 8px 20px rgba(219,39,119,.28); }
+  .user-btn[data-user="Samy"]:hover,
+  .user-btn[data-user="Samy"].active { border-color: #16A34A; background: #22C55E; color: #FFFFFF; box-shadow: 0 8px 20px rgba(22,163,74,.28); }
+  .user-btn[data-user="Imen"]:hover,
+  .user-btn[data-user="Imen"].active { border-color: #DC2626; background: #EF4444; color: #FFFFFF; box-shadow: 0 8px 20px rgba(220,38,38,.28); }
+  .user-btn[data-user="Mahdi"]:hover,
+  .user-btn[data-user="Mahdi"].active { border-color: #2563EB; background: #3B82F6; color: #FFFFFF; box-shadow: 0 8px 20px rgba(37,99,235,.28); }
+  .snapshot-box {
+    border: 2px dashed #94A3B8; border-radius: 16px; padding: 20px;
+    background: #F8FAFC; margin-bottom: 18px;
+  }
+  .welcome-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .cmp-badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap; }
+  .cmp-sup { background:#DBEAFE; color:#1D4ED8; }
+  .cmp-inf { background:#FEF3C7; color:#B45309; }
+  .cmp-eq  { background:#DCFCE7; color:#166534; }
+td.evo-red   { background: #FEE2E2 !important; color: #DC2626 !important; font-weight: 800; }
+  td.evo-yellow{ background: #FEF9C3 !important; color: #A16207 !important; font-weight: 800; }
+  td.evo-green { background: #DCFCE7 !important; color: #16A34A !important; font-weight: 800; }
+  td.evo-black { background: #0F172A !important; color: #FFFFFF !important; font-weight: 800; }
+
+  /* Budget Simulator Tab */
+  .sim-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .sim-controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding: 14px; background: #F8FAFC; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; }
+  .sim-controls label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: var(--navy); }
+  .sim-controls input, .sim-controls select { padding: 7px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 13px; background: #fff; color: var(--text); min-width: 190px; }
+  .sim-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 1080px) { .sim-grid { grid-template-columns: 1fr; } }
+  .sim-post { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: #F8FAFC; }
+  .sim-post-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sim-post-title { font-weight: 700; font-size: 13.5px; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+  .sim-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .sim-post-inputs { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .sim-post-inputs input[type="range"] { flex: 1; accent-color: var(--navy); }
+  .sim-pct-input { width: 78px; padding: 5px 7px; border: 1px solid #CBD5E1; border-radius: 7px; text-align: right; font-weight: 700; background: #fff; font-variant-numeric: tabular-nums; }
+  .sim-amt-col { min-width: 155px; text-align: right; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .sim-bar-stack { display: flex; height: 28px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0 14px; }
+  .sim-bar-seg { height: 100%; transition: width .2s ease; }
+  .sim-badge-ok { background: #DCFCE7; color: #166534; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+  .sim-badge-warn { background: #FEF3C7; color: #92400E; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+  .sim-badge-err { background: #FEE2E2; color: #991B1B; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+  .sim-out { color: #B45309; font-weight: 700; }
+
+</style>
+</head>
+<body>
+
+<div class="welcome-overlay" id="welcomeOverlay">
+  <div class="welcome-card">
+    <h1 class="welcome-title">DASHBOARD INNOSKIN</h1>
+    <p class="welcome-sub">Sélectionnez votre profil puis chargez votre fichier <strong>Snapshot</strong> pour mettre à jour les données.</p>
+
+    <div class="user-grid" id="welcomeUserGrid">
+      <button type="button" class="user-btn" data-user="Loubna" onclick="pickWelcomeUser('Loubna')">Loubna</button>
+      <button type="button" class="user-btn" data-user="Samy" onclick="pickWelcomeUser('Samy')">Samy</button>
+      <button type="button" class="user-btn" data-user="Imen" onclick="pickWelcomeUser('Imen')">Imen</button>
+      <button type="button" class="user-btn active" data-user="Mahdi" onclick="pickWelcomeUser('Mahdi')">Mahdi</button>
+    </div>
+
+    <div class="snapshot-box">
+      <div style="font-size:13px;font-weight:700;color:#18224F;margin-bottom:10px;">Fichier Snapshot (.json)</div>
+      <label class="btn" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;padding:11px 18px;">
+        📦 Charger le fichier Snapshot
+        <input type="file" accept=".json" hidden onchange="handleWelcomeSnapshotUpload(event)">
+      </label>
+      <div id="welcomeSnapshotStatus" style="margin-top:10px;font-size:12.5px;color:var(--muted);">Aucun fichier chargé pour cette session.</div>
+    </div>
+
+    <div class="welcome-actions">
+      <button type="button" class="btn save-btn" style="padding:11px 22px;font-size:14px;" onclick="enterDashboard()">Accéder au Dashboard →</button>
+    </div>
+  </div>
+</div>
+
+<aside>
+  <div class="brand" style="justify-content:center;padding:12px 14px;font-size:17px;letter-spacing:-0.01em;">
+    Dashboard des ventes
+  </div>
+  <div id="navContainer" style="display:flex;flex-direction:column;gap:6px;"></div>
+  <button class="btn secondary" style="margin-top:6px;font-size:12px;padding:8px 10px;" onclick="toggleTabOrderPanel()">⇅ Ordre des onglets</button>
+  <div id="tabOrderPanel" style="display:none;background:rgba(255,255,255,0.08);border-radius:10px;padding:10px;margin-top:4px;">
+    <div style="font-size:11px;font-weight:700;margin-bottom:6px;color:#E2E8F0;">Monter / Descendre les onglets</div>
+    <div id="tabOrderList" style="display:flex;flex-direction:column;gap:4px;"></div>
+    <button class="btn save-btn" style="width:100%;margin-top:8px;padding:6px;font-size:11.5px;" onclick="saveTabOrder()">💾 Sauvegarder position onglets</button>
+  </div>
+  <div class="sidebar-footer">
+    100% HTML autonome • Sauvegarde <strong>IndexedDB</strong> par personne (Loubna, Samy, Imen, Mahdi).
+  </div>
+</aside>
+
+<main>
+  <header class="topbar">
+    <div>
+      <h1 id="headerTitle">Historique des Sauvegardes</h1>
+      <p id="headerSubtitle">Devise : Dinars algériens (<strong>DZD</strong>) • Multi-sélection gammes • Formules ROI &amp; Croisé Dynamique Canal/Gamme</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn secondary" id="identityAuthBtn" onclick="toggleIdentityAuth()">Se connecter</button>
+      <button class="btn save-btn" id="saveSnapshotBtn" onclick="saveAndGoToHistory()">💾 Sauvegarder</button>
+      <button class="btn secondary" onclick="returnToWelcomeScreen()">🏠 Accueil / Snapshot</button>
+      <span class="save-stamp" id="lastSaveStamp">Dernière sauvegarde : —</span>
+    </div>
+  </header>
+
+  <section class="filter-bar">
+    <div class="gamme-pills" id="gammeFilterPills"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button class="btn secondary" style="padding:6px 10px;font-size:12px;" onclick="selectAllGammes(true)">Tout cocher</button>
+      <button class="btn secondary" style="padding:6px 10px;font-size:12px;" onclick="selectAllGammes(false)">Aucun</button>
+      <select id="shareMode" onchange="renderAll()" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);font-size:12px;font-weight:600;">
+        <option value="percent">Empilé 100% (%)</option>
+        <option value="absolute">Empilé Absolu (DZD / Unités)</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section class="tab-panel active" id="tab-overview">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="charts-grid">
+      <div class="card">
+        <h3>Poids des gammes - Valeur (DZD)</h3>
+        <p class="desc">Survolez une barre pour voir le montant DZD et le % exact.</p>
+        <div class="chart-wrap"><canvas id="stackedValueChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Poids des gammes - Unités</h3>
+        <p class="desc">Survolez une barre pour voir le volume et le % exact.</p>
+        <div class="chart-wrap"><canvas id="stackedUnitsChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Évolution CA par Gamme (DZD)</h3>
+        <p class="desc">Comparaison Réa-24, Réa-25, Réa-26, <strong>Réa-27</strong> (live) et Obj-27.</p>
+        <div class="chart-wrap"><canvas id="groupedValueChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Évolution Volumes par Gamme (Unités)</h3>
+        <p class="desc">Comparaison des unités vendues, <strong>Réa-27</strong> (live) et projetées.</p>
+        <div class="chart-wrap"><canvas id="groupedUnitsChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Évolution Globale CA (Valeur DZD) &amp; YoY</h3>
+        <p class="desc">Barres Réa-24, Réa-25, Réa-26, Réa-27 + évolution vs année précédente (%).</p>
+        <div class="chart-wrap"><canvas id="globalRevEvolutionChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Évolution Globale Volumes (Unités) &amp; YoY</h3>
+        <p class="desc">Barres Réa-24, Réa-25, Réa-26, Réa-27 + évolution vs année précédente (%).</p>
+        <div class="chart-wrap"><canvas id="globalVolEvolutionChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>3. Ventes en Valeur 2027 (Calcul Automatique : Volumes × Prix Unitaire DZD)</h3>
+      <p class="desc">Réalisé en valeur, Objectif en valeur, Écart DZD et % d'atteinte par produit (avec séparateur de milliers).</p>
+      <div class="table-wrap"><table id="monthlyValueTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SEPARATED LINKED TABLES -->
+  <section class="tab-panel" id="tab-separated">
+    <div class="card">
+      <h3>1. Tableau Valeurs (DZD) — Calculé par formule (Unités × Prix)</h3>
+      <div class="table-wrap"><table id="tableValues"></table></div>
+    </div>
+    <div class="card">
+      <h3>2. Tableau Unités (Volumes)</h3>
+      <div class="table-wrap"><table id="tableUnits"></table></div>
+    </div>
+    <div class="card">
+      <h3>3. Tableau Prix Unitaires (DZD / Unité)</h3>
+      <div class="table-wrap"><table id="tablePrices"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: YoY REPORT -->
+  <section class="tab-panel" id="tab-yoy">
+    <div class="card">
+      <h3>Rapport YoY par Gamme (Valeur DZD)</h3>
+      <div class="chart-wrap" style="height:330px;margin-bottom:18px;"><canvas id="yoyChart"></canvas></div>
+      <div class="table-wrap"><table id="yoyTable"></table></div>
+    </div>
+    <div class="card">
+      <h3>Évolution YoY par SKU / Produit (Valeur DZD)</h3>
+      <p class="desc">Comparaison Réa-25 vs Réa-24, Réa-26 vs Réa-25 et Obj-27 vs Réa-26 (filtre gammes actif).</p>
+      <div class="table-wrap"><table id="yoySkuTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: PRICING (SEPARATED) -->
+  <section class="tab-panel" id="tab-pricing">
+    <div class="card">
+      <h3>Positionnement Prix par Référence (DZD)</h3>
+      <p class="desc">Prix unitaires historiques (2025–2026) et actifs 2027, ainsi que le prix moyen pondéré par gamme.</p>
+      <div class="table-wrap"><table id="pricingTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: PROMOS (SEPARATED, PINK EDITABLE, EXACT FORMULAS) -->
+  <section class="tab-panel" id="tab-promos">
+    <div class="card">
+      <div class="promo-banner">
+        <div>
+          <h3 style="margin:0 0 6px;">Offres Promotionnelles 2027 — Calcul du ROI</h3>
+          <div class="roi-badge">100% &lt; Bon ROI &lt; 150%</div>
+        </div>
+        <div class="formula-box">ROI = (Marge nette − Coûts d'investissement) / Coûts d'investissement</div>
+      </div>
+      <p class="desc"><strong>Cases roses modifiables :</strong> Date, Offre, Produit, Prix PGHT, Prix Matériel Promo, Marge %, Nombre d'offres, Investissement PLV. Les colonnes CA prévisionnel, Marge nette, Total Matériel Promo, Total Investissement et ROI sont calculées automatiquement.</p>
+      <div style="margin-bottom:12px;">
+        <button class="btn" onclick="addPromoRow()">+ Ajouter une offre promo</button>
+      </div>
+      <div class="table-wrap"><table id="promoTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: MONTHLY 2027 -->
+  <section class="tab-panel" id="tab-monthly2027">
+    <div class="kpi-grid" id="monthlyKpiGrid"></div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <h3>Ventes par Gamme en Valeur (DZD) vs Objectifs 2027</h3>
+        <p class="desc">Comparaison automatique Réalisé (cumul mensuel × prix) vs Objectif 2027 (DZD).</p>
+        <div class="chart-wrap"><canvas id="monthlyGammeValChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Taux d'Atteinte par Gamme (%) — Valeur DZD</h3>
+        <p class="desc">Progression en % de l'objectif annuel/mensuel saisi par gamme.</p>
+        <div class="chart-wrap"><canvas id="monthlyGammeAttChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ytd-card-header">
+        <div>
+          <h3 id="ytdTableTitle" style="margin:0 0 3px;">CA YTD vs Objectif YTD &amp; Unités YTD</h3>
+          <p id="ytdTableDesc" class="desc" style="margin:0;">Filtre multi-sélection actif • Lié en direct à <strong>Ventes Mensuelles 2027</strong>.</p>
+        </div>
+        <div class="ytd-controls">
+          <label style="font-size:12px;font-weight:700;color:var(--navy);display:inline-flex;align-items:center;gap:6px;">
+            Mois YTD :
+            <select id="ytdMonthSelect" class="ytd-month-select" onchange="setYtdMonth(this.value)">
+              <option value="0">Janvier (Jan)</option>
+              <option value="1">Février (Jan–Fév)</option>
+              <option value="2">Mars (Jan–Mar)</option>
+              <option value="3">Avril (Jan–Avr)</option>
+              <option value="4">Mai (Jan–Mai)</option>
+              <option value="5">Juin (Jan–Jun)</option>
+              <option value="6">Juillet (Jan–Jul)</option>
+              <option value="7">Août (Jan–Aoû)</option>
+              <option value="8">Septembre (Jan–Sep)</option>
+              <option value="9">Octobre (Jan–Oct)</option>
+              <option value="10">Novembre (Jan–Nov)</option>
+              <option value="11">Décembre (Jan–Déc)</option>
+            </select>
+          </label>
+          <div class="ytd-legend">
+            <span><i class="status-dot red"></i>&lt; 80%</span>
+            <span><i class="status-dot yellow"></i>80–89%</span>
+            <span><i class="status-dot light-green"></i>90–99%</span>
+            <span><i class="status-dot dark-green"></i>≥ 100%</span>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="ytd-table" id="ytdOverviewTable"></table></div>
+    </div>
+
+    <div class="card">
+      <h3>Courbe Mensuelle 2027 — Réalisé vs Objectif (Valeur DZD)</h3>
+      <p class="desc">Suivi mois par mois des réalisations valorisées face aux objectifs mensuels.</p>
+      <div class="chart-wrap" style="height:280px;"><canvas id="monthlyCurveChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>1. Objectifs Mensuels 2027 (Modifiables — Volumes / Unités)</h3>
+      <p class="desc">Saisissez ou ajustez les objectifs mensuels par SKU. Vous pouvez aussi répartir automatiquement l'objectif annuel (Obj-27+NEW) selon la saisonnalité.</p>
+      <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn secondary" onclick="exportMonthlyExcel()">📊 Exporter en Excel</button>
+      </div>
+      <div class="table-wrap"><table id="monthlyTargetTable"></table></div>
+    </div>
+
+    <div class="card">
+      <h3>2. Réalisations Mensuelles 2027 (Modifiables — Volumes / Unités) vs Objectifs</h3>
+      <p class="desc">Saisissez les ventes réalisées chaque mois. Les colonnes <strong>Total Réalisé</strong>, <strong>Écart (u)</strong> et <strong>% Atteinte</strong> se mettent à jour automatiquement.</p>
+      <div class="table-wrap"><table id="monthlyActualTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 7: ACTIONS & EXPENSES -->
+  <section class="tab-panel" id="tab-actions">
+    <div class="card">
+      <h3>Actions Marketing 2027 (Modifiables : Canal, Gamme, Montant DZD)</h3>
+      <p class="desc">Modifiez directement le canal, la gamme ou le budget 2027 de chaque action pour recalculer le tableau croisé dynamique et les graphiques en temps réel.</p>
+      <div style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <button class="btn" onclick="addActionRow()">+ Ajouter une action 2027</button>
+        <button class="btn save-btn" id="validateActionsBtn" style="display:none;" onclick="validateAndUpdateAll('actions')">✅ Valider et mettre à jour les données</button>
+        <span id="pendingActionsBadge" style="font-size:12px;font-weight:700;color:#B45309;display:none;">Ligne(s) en attente de validation</span>
+      </div>
+      <div class="table-wrap"><table id="actionsTable"></table></div>
+    </div>
+
+    <div class="card">
+      <h3>Tableau Croisé Dynamique — Dépenses 2027 par Gamme × Canal (DZD)</h3>
+      <div class="table-wrap"><table id="pivotCanalGammeTable"></table></div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <h3>Dépenses 2027 par Gamme (DZD)</h3>
+        <div class="chart-wrap"><canvas id="expByGammeChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Dépenses 2027 par Canal (DZD)</h3>
+        <div class="chart-wrap"><canvas id="expByCanalChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Détails Dépenses Complémentaires (2026 vs 2027 — Onglet Source)</h3>
+      <p class="desc">Toutes les gammes (<strong>Sebiopur, Skin Protect, Cica Skin, Xero Skin, Hydra Skin, White Skin, Rosa Skin, Skin Lift</strong>) + ligne <strong>MARQUE</strong>. Les colonnes 2027 lisent automatiquement le <strong>Plan d’actions marketing 2027 • Croisé dynamique Canal × Gamme (DZD)</strong>.</p>
+      <div class="table-wrap"><table id="expensesTable"></table></div>
+    </div>
+
+    <div class="card">
+      <h3>Répartition des Dépenses en % (2026 vs 2027 — Toutes Gammes &amp; MARQUE)</h3>
+      <p class="desc">Part (%) de chaque gamme et de <strong>MARQUE</strong> sur l’exercice 2026 et l’exercice 2027 (calcul automatique à partir du tableau ci-dessus).</p>
+      <div class="table-wrap"><table id="expensesPctTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB: QUARTERLY 2027 -->
+  <section class="tab-panel" id="tab-quarterly2027">
+    <div class="kpi-grid" id="quarterlyKpiGrid"></div>
+    <div class="charts-grid">
+      <div class="card">
+        <h3>Ventes Trimestrielles 2027 (Valeur DZD) — Réalisé vs Objectif</h3>
+        <p class="desc">Agrégation automatique T1 (Jan–Mar), T2 (Avr–Jun), T3 (Jul–Sep), T4 (Oct–Déc).</p>
+        <div class="chart-wrap"><canvas id="quarterlyValChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Ventes par Gamme &amp; Trimestre (Valeur DZD)</h3>
+        <p class="desc">Répartition trimestrielle en valeur par gamme (filtre multi-sélection actif).</p>
+        <div class="chart-wrap"><canvas id="quarterlyGammeChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Synthèse Trimestrielle par Gamme (Volumes &amp; Valeurs DZD)</h3>
+      <div class="table-wrap"><table id="quarterlyGammeTable"></table></div>
+    </div>
+    <div class="card">
+      <h3>Détail Trimestriel par Produit (Valeur Réalisée vs Objectif DZD)</h3>
+      <div class="table-wrap"><table id="quarterlyProductTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB: SAVE HISTORY -->
+  <section class="tab-panel" id="tab-history">
+    <div class="card">
+      <h3>Historique des Sauvegardes (Stockage IndexedDB — Tous Volumes MB)</h3>
+      <p class="desc">Chaque sauvegarde conserve l'état complet (produits, pricing, promos, objectifs/réalisations mensuels, actions &amp; dépenses) avec horodatage et taille réelle.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;">
+        <label style="font-size:12px;font-weight:700;color:var(--navy);">Personne :
+          <select id="historySaverSelect" onchange="setSaverName(this.value)" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);font-weight:700;margin-left:4px;">
+            <option value="Loubna">Loubna</option>
+            <option value="Samy">Samy</option>
+            <option value="Imen">Imen</option>
+            <option value="Mahdi" selected>Mahdi</option>
+          </select>
+        </label>
+        <input id="historyCustomLabel" type="text" placeholder="Libellé optionnel (ex: Version validée)" style="padding:8px 11px;border-radius:8px;border:1px solid var(--border);font-size:13px;min-width:210px;" />
+        <button class="btn save-btn" onclick="saveSnapshot(true)">💾 Enregistrer la sauvegarde</button>
+        <label class="btn secondary" style="cursor:pointer;">📦 Charger un fichier JSON volumineux (MB) <input type="file" accept=".json" hidden onchange="importLargeSnapshotFile(event)"></label>
+        <button class="btn danger" onclick="clearAllSnapshots()">🗑️ Vider l'historique</button>
+        <span id="dbQuotaInfo" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+      <div class="table-wrap"><table id="historyTable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB: PLAN DE VISITE -->
+  <section class="tab-panel" id="tab-visitplan">
+    <div class="card">
+      <h3>Plan de Visite Médicale &amp; Cycles (Modifiable)</h3>
+      <p class="desc">Sélectionnez les produits dans chaque case (P1, P2, P3, R1, R2) par spécialité et cycle (Août en rouge comme sur le modèle).</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <button class="btn" onclick="addVisitSpecialty()">+ Ajouter une spécialité</button>
+        <button class="btn save-btn" onclick="saveSnapshot(true)">💾 Sauvegarder le Plan</button>
+      </div>
+      <div class="table-wrap"><table id="visitPlanTable" style="border-collapse:collapse;min-width:1300px;"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB: RATIO & ROI -->
+  <section class="tab-panel" id="tab-ratio">
+    <div class="kpi-grid" id="ratioKpiGrid"></div>
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0 0 4px;">Ratio Dépenses Marketing / CA &amp; ROI par Gamme (2027)</h3>
+          <p class="desc" style="margin:0;">Code couleur basé sur le ratio Dépenses / CA : <strong>VERT (BON)</strong> ≤ 12% • <strong>JAUNE (MOYEN)</strong> 12%–20% • <strong>ROUGE (MAUVAIS)</strong> &gt; 20%.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label style="font-size:12px;font-weight:700;color:var(--navy);">Marge brute estimée (%) :
+            <input id="ratioMarginInput" type="number" min="10" max="95" step="5" value="70" style="width:68px;padding:5px 7px;border:1px solid #CBD5E1;border-radius:7px;font-weight:700;margin-left:4px;" onchange="renderRatioROI()">
+          </label>
+          <label style="font-size:12px;font-weight:700;color:var(--navy);">Inclure budget MARQUE :
+            <select id="ratioMarqueMode" style="padding:5px 8px;border:1px solid #CBD5E1;border-radius:7px;font-weight:600;margin-left:4px;" onchange="renderRatioROI()">
+              <option value="none">Non (gamme seule)</option>
+              <option value="pro_ca">Oui (au prorata du CA)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="ratioRoiTable"></table></div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <h3>Ratio Dépenses Marketing / CA (%) par Gamme</h3>
+        <p class="desc">Seuils de lecture : 12% (repère marque établie) et 20% (seuil d'alerte).</p>
+        <div class="chart-wrap"><canvas id="ratioGammeChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>ROI Estimé (%) vs Dépenses Marketing (DZD)</h3>
+        <p class="desc">ROI = (Marge brute estimée − Dépenses 2027) / Dépenses 2027.</p>
+        <div class="chart-wrap"><canvas id="roiGammeChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Repères de Pilotage (Profil &amp; Maturité)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Profil / Stade de développement</th><th>Dépenses marketing (% du CA)</th><th>Logique économique</th></tr></thead>
+          <tbody>
+            <tr><td>Point de vente retail établi (pharmacie, parapharmacie, boutique)</td><td class="cell-good">3 % à 7 %</td><td>Trafic naturel existant, conseil au comptoir et fidélisation locale.</td></tr>
+            <tr><td>Marque dermocosmétique établie (croissance modérée)</td><td class="cell-mid">8 % à 12 %</td><td>Maintien de la notoriété, trade marketing (PLV, animations) et prescription médicale.</td></tr>
+            <tr><td>Marque en lancement ou hyper-croissance / DNVB (e-commerce)</td><td class="cell-bad">15 % à 25 %+</td><td>Forte acquisition payante (Meta, Google), échantillonnage massif et création de notoriété.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: BUDGET SIMULATOR -->
+  <section class="tab-panel" id="tab-budgetsim">
+    <div class="sim-kpi-grid" id="simKpiGrid"></div>
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0 0 3px;">Simulateur Budget Dermocosmétique 2027 (DZD)</h3>
+          <p class="desc" style="margin:0;">Synchronisé avec l'Objectif CA 2027 &amp; Réalisé CA 2026 du dashboard • Import/Export JSON &amp; CSV • Persistance IndexedDB.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn" onclick="simNormalize100()">Normaliser à 100 %</button>
+          <button class="btn secondary" onclick="simApplyMidpoints()">Fourchettes types</button>
+          <button class="btn secondary" onclick="simResetDefaults()">Réinitialiser</button>
+          <button class="btn secondary" onclick="simExportExcel()">📊 Exporter en Excel</button>
+        </div>
+      </div>
+
+      <div class="sim-controls">
+        <label>
+          Assiette de calcul
+          <select id="simBaseMode" onchange="simChangeBaseMode(this.value)">
+            <option value="obj27" selected>Objectif CA 2027 (Dashboard)</option>
+            <option value="rea26">Réalisé CA 2026 (Dashboard)</option>
+            <option value="custom">Montant personnalisé (DZD)</option>
+          </select>
+        </label>
+        <label>
+          Montant assiette (DZD)
+          <input type="number" id="simBaseAmount" step="100000" min="0" onchange="simChangeBaseAmount(this.value)">
+        </label>
+        <label>
+          Mode d'équilibrage (à chaque clic)
+          <select id="simLockMode" onchange="simChangeLockMode(this.value)">
+            <option value="proportional">Proportionnel sur postes libres (100 %)</option>
+            <option value="margin">Compensé sur Marge nette</option>
+            <option value="free" selected>Libre (sans compensation)</option>
+          </select>
+        </label>
+        <label style="flex-direction:row;align-items:center;gap:8px;padding-bottom:6px;cursor:pointer;">
+          <input type="checkbox" id="simLockMarketing10" onchange="simToggleLockMarketing10(this.checked)">
+          <span>Verrouiller Marketing à 10 %</span>
+        </label>
+      </div>
+
+      <div class="sim-grid">
+        <div>
+          <h3 style="margin:0 0 10px;">Allocations par poste (%)</h3>
+          <div id="simPostsContainer"></div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:14px;">
+            <h3>Répartition visuelle</h3>
+            <div class="sim-bar-stack" id="simBarStack"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Poste</th><th>Réf.</th><th>%</th><th>Montant (DZD)</th></tr>
+                </thead>
+                <tbody id="simSummaryTbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Comparaison Marketing vs Actions 2027</h3>
+            <div class="chart-wrap" style="height:240px;"><canvas id="simCompareChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 8: EDITOR -->
+  <section class="tab-panel" id="tab-editor">
+    <div class="card">
+      <h3>Édition Directe des Produits (Prix &amp; Volumes)</h3>
+      <div style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <button class="btn" onclick="addProductRow()">+ Ajouter une référence / nouveau produit</button>
+        <button class="btn save-btn" id="validateEditorBtn" style="display:none;" onclick="validateAndUpdateAll('editor')">✅ Valider et mettre à jour les données</button>
+        <span id="pendingEditorBadge" style="font-size:12px;font-weight:700;color:#B45309;display:none;">Ligne(s) en attente de validation</span>
+      </div>
+      <div class="table-wrap"><table id="editorTable"></table></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+<script>
+const GAMME_COLORS = {
+  'Sebiopur': '#22C55E',
+  'Skin Protect': '#F97316',
+  'Cica Skin': '#7E22CE',
+  'Xero Skin': '#DC2626',
+  'Hydra Skin': '#0284C7',
+  'White Skin': '#64748B',
+  'Rosa Skin': '#EC4899',
+  'Skin Lift': '#94A3B8',
+  'MARQUE': '#1E254B'
+};
+const GAMMES = ['Sebiopur','Skin Protect','Cica Skin','Xero Skin','Hydra Skin','White Skin','Rosa Skin','Skin Lift'];
+const ACTION_GAMMES = [...GAMMES, 'MARQUE'];
+const CANAUX = ['Pharmacie', 'Médical', 'Grand Public & Digital', 'Fonctionnement'];
+const CANAL_COLORS = {
+  'Pharmacie': '#16A34A',
+  'Médical': '#DC2626',
+  'Grand Public & Digital': '#2563EB',
+  'Fonctionnement': '#D97706'
+};
+const MONTHS = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+const SEASON_WEIGHTS = {
+  'Sebiopur': [0.07,0.07,0.08,0.09,0.10,0.10,0.10,0.09,0.09,0.08,0.07,0.06],
+  'Skin Protect': [0.03,0.05,0.09,0.14,0.18,0.19,0.17,0.11,0.02,0.01,0.005,0.005],
+  'Cica Skin': [0.09,0.09,0.09,0.08,0.08,0.08,0.07,0.07,0.08,0.09,0.09,0.09],
+  'Xero Skin': [0.11,0.10,0.09,0.08,0.06,0.05,0.05,0.06,0.08,0.10,0.11,0.11],
+  'Hydra Skin': [0.08,0.08,0.09,0.09,0.09,0.09,0.08,0.08,0.08,0.08,0.09,0.09],
+  'White Skin': [0.07,0.08,0.09,0.10,0.10,0.09,0.08,0.07,0.08,0.09,0.09,0.09],
+  'Rosa Skin': [0.09,0.09,0.09,0.08,0.08,0.07,0.07,0.07,0.08,0.09,0.10,0.10],
+  'Skin Lift': [0.08,0.08,0.09,0.09,0.09,0.08,0.08,0.08,0.09,0.09,0.09,0.09]
+};
+
+const INITIAL_DATA = {"products": [{"id": "sku_3", "gamme": "Sebiopur", "name": "Gel Nettoyant 150ml V1 2024", "price25": 922.26, "price26": 922.26, "price": 922.26, "vol24": 8220, "vol25": 32982, "vol26": 71181, "obj27": 0}, {"id": "sku_3_v2", "gamme": "Sebiopur", "name": "Gel Nettoyant 150ml V2 2026", "price25": 998.14, "price26": 998.14, "price": 988.14, "vol24": 0, "vol25": 0, "vol26": 28644, "obj27": 140000}, {"id": "sku_4", "gamme": "Sebiopur", "name": "Gel 100ml JANVIER 24", "price25": 638.9920946, "price26": 0, "price": 638.9920946, "vol24": 0, "vol25": 16996, "vol26": 0, "obj27": 0}, {"id": "sku_5", "gamme": "Sebiopur", "name": "Gel Moussant Visage et Corps 400ml (NEW)", "price25": 0, "price26": 0, "price": 0, "vol24": 0, "vol25": 0, "vol26": 0, "obj27": 10000}, {"id": "sku_6", "gamme": "Sebiopur", "name": "Soin Global 40ml", "price25": 0, "price26": 1515.15, "price": 1515.15, "vol24": 0, "vol25": 0, "vol26": 5811, "obj27": 15000}, {"id": "sku_7", "gamme": "Sebiopur", "name": "BB Crème Anti-Imperfections 40ml", "price25": 0, "price26": 1449.27, "price": 1449.27, "vol24": 0, "vol25": 0, "vol26": 7260, "obj27": 25000}, {"id": "sku_9", "gamme": "Cica Skin", "name": "Crème Réparatrice Apaisante 100ml T3", "price25": 0, "price26": 1383.39, "price": 1383.39, "vol24": 0, "vol25": 0, "vol26": 17313, "obj27": 30000}, {"id": "sku_12", "gamme": "Hydra Skin", "name": "Crème Hydratante 50ml SEP 24", "price25": 856.38, "price26": 856.38, "price": 856.38, "vol24": 8235, "vol25": 25384, "vol26": 50504, "obj27": 55000}, {"id": "sku_15", "gamme": "Skin Protect", "name": "Fluide Solaire 50ml MAI 25", "price25": 1277.99, "price26": 1277.99, "price": 1277.99, "vol24": 0, "vol25": 8016, "vol26": 26233, "obj27": 35000}, {"id": "sku_16", "gamme": "Skin Protect", "name": "Crème Invisible 50ml MAI 25", "price25": 1277.99, "price26": 1277.99, "price": 1277.99, "vol24": 0, "vol25": 6828, "vol26": 18054, "obj27": 35000}, {"id": "sku_17", "gamme": "Skin Protect", "name": "Crème Teintée 50ml MAI 25", "price25": 1370.22, "price26": 1370.22, "price": 1370.22, "vol24": 0, "vol25": 6984, "vol26": 22151, "obj27": 35000}, {"id": "sku_18", "gamme": "Skin Protect", "name": "Crème Minérale 50ml", "price25": 0, "price26": 1482.21, "price": 1712.77, "vol24": 0, "vol25": 0, "vol26": 0, "obj27": 10000}, {"id": "sku_20", "gamme": "White Skin", "name": "Sérum Dépigmentant 30ml", "price25": 0, "price26": 1910.4, "price": 1910.4, "vol24": 0, "vol25": 0, "vol26": 4275, "obj27": 15000}, {"id": "sku_21", "gamme": "White Skin", "name": "White Skin S SPF50 50ml (NEW)", "price25": 0, "price26": 0, "price": 0, "vol24": 0, "vol25": 0, "vol26": 0, "obj27": 5000}, {"id": "sku_23", "gamme": "Xero Skin", "name": "Crème Émolliente 200ml MARS 26", "price25": 0, "price26": 1251.64, "price": 1251.64, "vol24": 0, "vol25": 0, "vol26": 2282, "obj27": 20000}, {"id": "sku_24", "gamme": "Xero Skin", "name": "Gel Nettoyant Surgras 200ml T1 26", "price25": 0, "price26": 1054.01, "price": 1054.01, "vol24": 0, "vol25": 0, "vol26": 15353, "obj27": 25000}, {"id": "sku_25", "gamme": "Xero Skin", "name": "Huile Lavante 400ml (NEW)", "price25": 0, "price26": 0, "price": 0, "vol24": 0, "vol25": 0, "vol26": 0, "obj27": 5000}, {"id": "sku_27", "gamme": "Rosa Skin", "name": "Crème Anti-Rougeur 50ml (NEW)", "price25": 0, "price26": 0, "price": 0, "vol24": 0, "vol25": 0, "vol26": 0, "obj27": 10000}, {"id": "sku_30", "gamme": "Skin Lift", "name": "Crème Anti-Âge 50ml (NEW)", "price25": 0, "price26": 0, "price": 0, "vol24": 0, "vol25": 0, "vol26": 0, "obj27": 5000}], "actions": [{"action": "Réunion de cycle FDV", "canal": "Médical", "gamme": "MARQUE", "budget26": 302561, "budget27": 0}, {"action": "Echantillon C2 FDV", "canal": "Médical", "gamme": "MARQUE", "budget26": 236835.84, "budget27": 0}, {"action": "Coffret Djawzia Ramadan médecin", "canal": "Médical", "gamme": "MARQUE", "budget26": 140000, "budget27": 0}, {"action": "Participation au concours des résidents CHU Ouest (3 prix Tablette)", "canal": "Médical", "gamme": "MARQUE", "budget26": 111000, "budget27": 0}, {"action": "Echantillon C3 FDV", "canal": "Médical", "gamme": "MARQUE", "budget26": 132805.44, "budget27": 0}, {"action": "Echantillon C4 FDV", "canal": "Médical", "gamme": "MARQUE", "budget26": 166006.8, "budget27": 0}, {"action": "Sac en papier + Fiche poso", "canal": "Pharmacie", "gamme": "MARQUE", "budget26": 293400, "budget27": 0}, {"action": "ADO 2026 (Echantillons + Sponsoring + Prise en charge)", "canal": "Médical", "gamme": "MARQUE", "budget26": 380211.22, "budget27": 0}, {"action": "Prise en charge congrès Maghrébin Tunis 2026", "canal": "Médical", "gamme": "MARQUE", "budget26": 371860, "budget27": 0}, {"action": "Billet d'avion EADV", "canal": "Médical", "gamme": "MARQUE", "budget26": 46650, "budget27": 0}, {"action": "Prise en charge congrès de laser tunis 2026", "canal": "Médical", "gamme": "MARQUE", "budget26": 109400, "budget27": 0}, {"action": "Campagne Solaire", "canal": "Pharmacie", "gamme": "Skin Protect", "budget26": 982090.92, "budget27": 0}, {"action": "Echantillon C5 FDV", "canal": "Médical", "gamme": "MARQUE", "budget26": 487746.72, "budget27": 0}, {"action": "Echantillon C6 FDV", "canal": "Médical", "gamme": "MARQUE", "budget26": 1162765.76, "budget27": 0}, {"action": "SADEC 2026 (Echantillon + sponsoring + Prise en charge)", "canal": "Médical", "gamme": "MARQUE", "budget26": 677654.04, "budget27": 0}, {"action": "Prise en charge congrès d'allérgologie", "canal": "Médical", "gamme": "MARQUE", "budget26": 92000, "budget27": 0}, {"action": "Billet dr BOUDIB", "canal": "Médical", "gamme": "MARQUE", "budget26": 38000, "budget27": 0}, {"action": "Prise en charge congrès de Laser Paris", "canal": "Médical", "gamme": "MARQUE", "budget26": 124000, "budget27": 0}, {"action": "Climatiseur pour cabinet dr Tilmatine", "canal": "Médical", "gamme": "MARQUE", "budget26": 52200, "budget27": 0}, {"action": "Prise en charge EADV", "canal": "Médical", "gamme": "MARQUE", "budget26": 470884, "budget27": 0}, {"action": "Prise en charge congrès de médecine esthétique paris", "canal": "Médical", "gamme": "MARQUE", "budget26": 74842, "budget27": 0}, {"action": "Fiches poso + Ordonnancier", "canal": "Médical", "gamme": "MARQUE", "budget26": 280750, "budget27": 0}, {"action": "Journée de dermatologie de Constantine (Echantillon + Sponsoring + Prise en charge)", "canal": "Médical", "gamme": "MARQUE", "budget26": 445977.98, "budget27": 0}, {"action": "Echantillon C10 FDV", "canal": "Médical", "gamme": "MARQUE", "budget26": 594491.04, "budget27": 0}, {"action": "Action Octobre Rose tizi ouzou", "canal": "Grand Public & Digital", "gamme": "MARQUE", "budget26": 57290.26, "budget27": 0}, {"action": "SAME 2026 (Echantillon + Sponsoring + Prise en charge)", "canal": "Médical", "gamme": "MARQUE", "budget26": 1437875, "budget27": 0}, {"action": "Achat Cartable dr Fares Ramdane", "canal": "Médical", "gamme": "MARQUE", "budget26": 32000, "budget27": 0}, {"action": "Réunion FDV S02", "canal": "Médical", "gamme": "MARQUE", "budget26": 120936, "budget27": 0}, {"action": "Prise en charge ADTL Tunis", "canal": "Médical", "gamme": "MARQUE", "budget26": 57000, "budget27": 0}, {"action": "SAD 2026 (Echantillon + Sponsoring + Prise en charge)", "canal": "Médical", "gamme": "MARQUE", "budget26": 1437302.62, "budget27": 0}, {"action": "JDT Tlémsen 2026 (Echantillon + Sponsoring + Prise en charge)", "canal": "Médical", "gamme": "MARQUE", "budget26": 355425, "budget27": 0}, {"action": "Prise en charge JDP 2026", "canal": "Médical", "gamme": "MARQUE", "budget26": 2156258, "budget27": 0}, {"action": "Offre 8 mars 2 achetés = 1 MP offert", "canal": "Pharmacie", "gamme": "MARQUE", "budget26": 0, "budget27": 4780000, "_fromPromo": true, "_promoIdx": 0}, {"action": "Offre promo MAI", "canal": "Pharmacie", "gamme": "Skin Lift", "budget26": 0, "budget27": 430001, "_fromPromo": true, "_promoIdx": 1}], "promos": [{"date": "FEV", "offre": "Offre 8 mars 2 achetés = 1 MP offert", "produit": "MARQUE", "pght": 3000, "cout_mp": 950, "marge_pct": 0.8, "nb_offres": 5000, "plv": 30000, "gamme": "MARQUE"}, {"date": "MAI", "offre": "", "produit": "Skin Lift", "pght": 1400, "cout_mp": 400, "marge_pct": 0.7, "nb_offres": 1000, "plv": 30001, "gamme": "Skin Lift"}], "expenses": [{"gamme": "Sebiopur", "pharma_26": 7000000, "med_26": 4000000, "dig_26": 5000000, "pharma_27": 2500000, "med_27": 1000000, "dig_27": 1500000}, {"gamme": "Skin Protect", "pharma_26": 0, "med_26": 0, "dig_26": 0, "pharma_27": 0, "med_27": 0, "dig_27": 0}, {"gamme": "Cica Skin", "pharma_26": 0, "med_26": 0, "dig_26": 0, "pharma_27": 0, "med_27": 0, "dig_27": 0}, {"gamme": "Xero Skin", "pharma_26": 0, "med_26": 0, "dig_26": 0, "pharma_27": 0, "med_27": 0, "dig_27": 0}, {"gamme": "Hydra Skin", "pharma_26": 0, "med_26": 0, "dig_26": 0, "pharma_27": 0, "med_27": 0, "dig_27": 0}, {"gamme": "White Skin", "pharma_26": 0, "med_26": 0, "dig_26": 0, "pharma_27": 0, "med_27": 0, "dig_27": 0}, {"gamme": "Rosa Skin", "pharma_26": 0, "med_26": 0, "dig_26": 0, "pharma_27": 0, "med_27": 0, "dig_27": 0}, {"gamme": "Skin Lift", "pharma_26": 0, "med_26": 0, "dig_26": 0, "pharma_27": 0, "med_27": 0, "dig_27": 0}, {"gamme": "MARQUE", "pharma_26": 0, "med_26": 0, "dig_26": 0, "pharma_27": 0, "med_27": 0, "dig_27": 0}], "monthlyTarget2027": {"sku_3": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_3_v2": [9800, 9800, 11200, 12600, 14000, 14000, 14000, 12600, 12600, 11200, 9800, 8400], "sku_4": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_5": [700, 700, 800, 900, 1000, 1000, 1000, 900, 900, 800, 700, 600], "sku_6": [1050, 1050, 1200, 1350, 1500, 1500, 1500, 1350, 1350, 1200, 1050, 900], "sku_7": [1750, 1750, 2000, 2250, 2500, 2500, 2500, 2250, 2250, 2000, 1750, 1500], "sku_9": [2700, 2700, 2700, 2400, 2400, 2400, 2100, 2100, 2400, 2700, 2700, 2700], "sku_12": [4400, 4400, 4950, 4950, 4950, 4950, 4400, 4400, 4400, 4400, 4950, 3850], "sku_15": [1050, 1750, 3150, 4900, 6300, 6650, 5950, 3850, 700, 350, 175, 175], "sku_16": [1050, 1750, 3150, 4900, 6300, 6650, 5950, 3850, 700, 350, 175, 175], "sku_17": [1050, 1750, 3150, 4900, 6300, 6650, 5950, 3850, 700, 350, 175, 175], "sku_18": [300, 500, 900, 1400, 1800, 1900, 1700, 1100, 200, 100, 50, 50], "sku_20": [1050, 1200, 1350, 1500, 1500, 1350, 1200, 1050, 1200, 1350, 1350, 900], "sku_21": [350, 400, 450, 500, 500, 450, 400, 350, 400, 450, 450, 300], "sku_23": [2200, 2000, 1800, 1600, 1200, 1000, 1000, 1200, 1600, 2000, 2200, 2200], "sku_24": [2750, 2500, 2250, 2000, 1500, 1250, 1250, 1500, 2000, 2500, 2750, 2750], "sku_25": [550, 500, 450, 400, 300, 250, 250, 300, 400, 500, 550, 550], "sku_27": [900, 900, 900, 800, 800, 700, 700, 700, 800, 900, 1000, 900], "sku_30": [400, 400, 450, 450, 450, 400, 400, 400, 450, 450, 450, 300]}, "monthlyActual2027": {"sku_3": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_3_v2": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_4": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_5": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_6": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_7": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_9": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_12": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_15": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_16": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_17": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_18": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_20": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_21": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_23": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_24": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_25": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_27": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "sku_30": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "visitPlan": {"specialties": [{"name": "DERMATOLOGUE Ville", "color": "#B4C6E7", "rows": ["P1", "P2", "P3", "R1", "R2"]}, {"name": "DERMATOLOGUE Hospitalier", "color": "#BDD7EE", "rows": ["P1", "P2", "P3", "R1", "R2"]}, {"name": "MG esthétiques", "color": "#E2EFDA", "rows": ["P1", "P2", "R1", "R2"]}, {"name": "MG PMI", "color": "#FCE4D6", "rows": ["P1", "P2", "R1", "R2"]}, {"name": "PEDIATRE", "color": "#F8CBAD", "rows": ["P1", "P2", "P3", "R1"]}], "cells": {}}, "ytdMonthIdx": 11};
+const DB_NAME = 'innoskin_db_2027_v4_xlsx';
+const DB_VERSION = 1;
+const STORE_SNAPS = 'snapshots';
+const STORE_META = 'meta';
+const META_LAST_SAVED = 'last_saved_at';
+
+let dbInstance = null;
+let snapshotsCache = [];
+let lastSavedAt = null;
+let state = createDefaultState();
+let selectedGammes = new Set(GAMMES);
+let charts = {};
+
+function createDefaultState() {
+  const clone = JSON.parse(JSON.stringify(INITIAL_DATA));
+  clone.monthlyTarget2027 = clone.monthlyTarget2027 || {};
+  clone.monthlyActual2027 = clone.monthlyActual2027 || {};
+  clone.products.forEach(p => {
+    if (!Array.isArray(clone.monthlyTarget2027[p.id]) || clone.monthlyTarget2027[p.id].length !== 12) {
+      const w = SEASON_WEIGHTS[p.gamme] || Array(12).fill(1/12);
+      clone.monthlyTarget2027[p.id] = w.map(x => Math.round((p.obj27 || 0) * x));
+    }
+    if (!Array.isArray(clone.monthlyActual2027[p.id]) || clone.monthlyActual2027[p.id].length !== 12) {
+      clone.monthlyActual2027[p.id] = Array(12).fill(0);
+    }
+  });
+  return clone;
+}
+
+function resetMonthlyActuals2027State() {
+  if (!state) return;
+  if (!state.monthlyActual2027 || typeof state.monthlyActual2027 !== 'object') state.monthlyActual2027 = {};
+  if (!state.monthlyTarget2027 || typeof state.monthlyTarget2027 !== 'object') state.monthlyTarget2027 = {};
+  (state.products || []).forEach(p => ensureMonthlyArrays(p.id, p.obj27));
+}
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (dbInstance) return resolve(dbInstance);
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_SNAPS)) {
+        const s = db.createObjectStore(STORE_SNAPS, { keyPath: 'id' });
+        s.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORE_META)) {
+        db.createObjectStore(STORE_META, { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = () => { dbInstance = req.result; resolve(dbInstance); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toastBox');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function formatBytesMB(bytes) {
+  const mb = (bytes || 0) / (1024 * 1024);
+  if (mb >= 0.01) return mb.toFixed(2) + ' MB';
+  return ((bytes || 0) / 1024).toFixed(1) + ' KB';
+}
+
+function formatSnapshotName(saver, iso) {
+  const d = iso ? new Date(iso) : new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const cleanName = String(saver || 'Mahdi').trim().replace(/\s+/g, '_').toUpperCase();
+  return `SAUVEGARDE_InnoSkin_${cleanName}_${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}_${pad(d.getHours())}_${pad(d.getMinutes())}_${pad(d.getSeconds())}`;
+}
+
+function formatTimestampFR(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function updateSaveStampUI() {
+  const el = document.getElementById('lastSaveStamp');
+  if (el) el.textContent = 'Dernière sauvegarde : ' + formatTimestampFR(lastSavedAt);
+}
+
+const NETLIFY_API = '/api/snapshots';
+
+function updateIdentityAuthButton(user) {
+  const button = document.getElementById('identityAuthBtn');
+  if (!button) return;
+  button.textContent = user ? 'Se déconnecter' : 'Se connecter';
+  button.title = user ? `Connecté : ${user.email}` : 'Connectez-vous pour synchroniser les snapshots Netlify';
+}
+
+function toggleIdentityAuth() {
+  const identity = window.netlifyIdentity;
+  if (!identity) {
+    showToast('Authentification Netlify Identity indisponible');
+    return;
+  }
+  if (identity.currentUser()) identity.logout();
+  else identity.open('login');
+}
+
+async function fetchSnapshotsApi(path = '', options = {}) {
+  const user = window.netlifyIdentity?.currentUser();
+  if (!user) throw new Error('Connectez-vous pour accéder aux snapshots Netlify');
+  const token = await user.jwt();
+  const headers = new Headers(options.headers || {});
+  headers.set('Authorization', `Bearer ${token}`);
+  return fetch(`${NETLIFY_API}${path}`, { ...options, headers });
+}
+
+function initIdentityAuth() {
+  const identity = window.netlifyIdentity;
+  if (!identity) {
+    initPersistence();
+    return;
+  }
+  identity.on('init', user => {
+    updateIdentityAuthButton(user);
+    initPersistence();
+  });
+  identity.on('login', user => {
+    updateIdentityAuthButton(user);
+    identity.close();
+    initPersistence();
+  });
+  identity.on('logout', () => updateIdentityAuthButton(null));
+  identity.init();
+}
+
+async function initPersistence() {
+  // 1. Chargement local rapide depuis IndexedDB
+  try {
+    const db = await openDB();
+    const tx = db.transaction([STORE_SNAPS, STORE_META], 'readonly');
+    const snaps = await new Promise((res, rej) => {
+      const r = tx.objectStore(STORE_SNAPS).getAll();
+      r.onsuccess = () => res(r.result || []);
+      r.onerror = () => rej(r.error);
+    });
+    const meta = await new Promise((res, rej) => {
+      const r = tx.objectStore(STORE_META).get(META_LAST_SAVED);
+      r.onsuccess = () => res(r.result || null);
+      r.onerror = () => rej(r.error);
+    });
+    snapshotsCache = snaps.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    if (meta && meta.value) lastSavedAt = meta.value;
+    if (snapshotsCache.length > 0 && snapshotsCache[0].payload) {
+      state = snapshotsCache[0].payload;
+      resetMonthlyActuals2027State();
+      if (!lastSavedAt) lastSavedAt = snapshotsCache[0].createdAt;
+    }
+  } catch (e) {
+    console.warn('IndexedDB indisponible:', e);
+  }
+
+  // 2. Chargement prioritaire de la dernière sauvegarde depuis Netlify Blobs
+  try {
+    const resp = await fetchSnapshotsApi('', { cache: 'no-store' });
+    if (resp.ok) {
+      const cloudSnaps = await resp.json();
+      if (Array.isArray(cloudSnaps) && cloudSnaps.length > 0) {
+        snapshotsCache = cloudSnaps.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        const latest = snapshotsCache[0];
+        if (latest && latest.payload) {
+          state = Object.assign(createDefaultState(), JSON.parse(JSON.stringify(latest.payload)));
+          if (typeof state.ytdMonthIdx === 'number') selectedYtdMonthIdx = state.ytdMonthIdx;
+          resetMonthlyActuals2027State();
+          lastSavedAt = latest.createdAt;
+          showToast('Dernière sauvegarde Netlify chargée automatiquement');
+        }
+        // Mise à jour du cache local IndexedDB
+        const db = await openDB();
+        const tx = db.transaction([STORE_SNAPS, STORE_META], 'readwrite');
+        snapshotsCache.forEach(s => tx.objectStore(STORE_SNAPS).put(s));
+        tx.objectStore(STORE_META).put({ key: META_LAST_SAVED, value: lastSavedAt });
+      }
+    }
+  } catch (e) {
+    console.warn('Synchronisation Netlify indisponible (mode local actif):', e);
+  }
+
+  updateSaveStampUI();
+  renderAll();
+}
+function saveState() {
+  lastSavedAt = new Date().toISOString();
+  updateSaveStampUI();
+  saveSnapshot(false);
+}
+
+const SAVERS = ['Loubna', 'Samy', 'Imen', 'Mahdi'];
+function getCurrentSaver() { return SAVERS.includes(state.currentSaver) ? state.currentSaver : 'Mahdi'; }
+function syncSaverSelects() {
+  const s = getCurrentSaver();
+  const histSel = document.getElementById('historySaverSelect');
+  if (histSel) histSel.value = s;
+  document.querySelectorAll('#welcomeUserGrid .user-btn').forEach(b => b.classList.toggle('active', b.dataset.user === s));
+}
+function setSaverName(name) { state.currentSaver = SAVERS.includes(name) ? name : 'Mahdi'; syncSaverSelects(); }
+async function saveAndGoToHistory() { await saveSnapshot(true); switchTab('history'); }
+
+async function saveSnapshot(manual = true) {
+  const nowIso = new Date().toISOString();
+  const saver = getCurrentSaver();
+  const customInp = document.getElementById('historyCustomLabel');
+  const customLabel = manual && customInp ? customInp.value.trim() : '';
+  state.actions = (state.actions || []).map(a => { const c = Object.assign({}, a); delete c._draft; return c; });
+  state.products = (state.products || []).map(p => { const c = Object.assign({}, p); delete c._draft; ensureMonthlyArrays(c.id, c.obj27); return c; });
+  setPendingUI('all', false);
+  const payloadCopy = JSON.parse(JSON.stringify(state));
+  const sizeBytes = new Blob([JSON.stringify(payloadCopy)]).size;
+  const snapName = formatSnapshotName(saver, nowIso);
+  const snap = {
+    id: manual ? ('snap_' + Date.now()) : 'autosave_latest',
+    savedBy: saver,
+    snapshotName: snapName,
+    label: manual ? (customLabel ? `${snapName} — ${customLabel}` : snapName) : `Autosave courant (${saver})`,
+    createdAt: nowIso,
+    sizeBytes,
+    productCount: (payloadCopy.products || []).length,
+    promoCount: (payloadCopy.promos || []).length,
+    actionCount: (payloadCopy.actions || []).length,
+    payload: payloadCopy
+  };
+  if (manual && customInp) customInp.value = '';
+  lastSavedAt = nowIso;
+  updateSaveStampUI();
+
+  // Sauvegarde locale IndexedDB
+  try {
+    const db = await openDB();
+    const tx = db.transaction([STORE_SNAPS, STORE_META], 'readwrite');
+    tx.objectStore(STORE_SNAPS).put(snap);
+    tx.objectStore(STORE_META).put({ key: META_LAST_SAVED, value: nowIso });
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  } catch (e) {
+    console.warn('Erreur sauvegarde locale:', e);
+  }
+
+  // Sauvegarde cloud Netlify Blobs
+  let cloudOk = false;
+  try {
+    const resp = await fetchSnapshotsApi('', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(snap)
+    });
+    cloudOk = resp.ok;
+  } catch (e) {
+    console.warn('Erreur sauvegarde Netlify:', e);
+  }
+
+  const idx = snapshotsCache.findIndex(s => s.id === snap.id);
+  if (idx >= 0) snapshotsCache[idx] = snap; else snapshotsCache.unshift(snap);
+  snapshotsCache.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  renderHistoryTable();
+
+  if (manual) {
+    showToast(cloudOk
+      ? `Sauvegardé sur Netlify : ${snapName}`
+      : `Sauvegardé en local uniquement (Netlify hors ligne)`);
+  }
+}
+async function loadSnapshotById(id) {
+  const snap = snapshotsCache.find(s => s.id === id);
+  if (!snap || !snap.payload) return;
+  const rawPayload = (snap.payload && snap.payload.payload) ? snap.payload.payload : snap.payload;
+  state = Object.assign(createDefaultState(), JSON.parse(JSON.stringify(rawPayload || {})));
+  if (typeof state.ytdMonthIdx === 'number') selectedYtdMonthIdx = state.ytdMonthIdx;
+  resetMonthlyActuals2027State();
+  lastSavedAt = snap.createdAt;
+  updateSaveStampUI();
+  renderAll();
+  showToast('Sauvegarde chargée : ' + formatTimestampFR(snap.createdAt));
+}
+
+async function deleteSnapshotById(id) {
+  let cloudOk = false;
+  try {
+    const resp = await fetchSnapshotsApi(`?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    cloudOk = resp.ok;
+  } catch (e) { console.warn('Erreur suppression Netlify:', e); }
+
+  const db = await openDB();
+  const tx = db.transaction([STORE_SNAPS], 'readwrite');
+  tx.objectStore(STORE_SNAPS).delete(id);
+  await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  snapshotsCache = snapshotsCache.filter(s => s.id !== id);
+  renderHistoryTable();
+  showToast(cloudOk ? 'Sauvegarde supprimée (local + Netlify)' : 'Sauvegarde supprimée localement uniquement');
+}
+async function clearAllSnapshots() {
+  let cloudOk = false;
+  try {
+    const resp = await fetchSnapshotsApi('?all=1', { method: 'DELETE' });
+    cloudOk = resp.ok;
+  } catch (e) { console.warn('Erreur vidage Netlify:', e); }
+
+  const db = await openDB();
+  const tx = db.transaction([STORE_SNAPS], 'readwrite');
+  tx.objectStore(STORE_SNAPS).clear();
+  await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  snapshotsCache = [];
+  renderHistoryTable();
+  showToast(cloudOk ? 'Historique vidé (local + Netlify)' : 'Historique vidé localement uniquement');
+}
+function downloadSnapshotById(id) {
+  const snap = snapshotsCache.find(s => s.id === id);
+  if (!snap) return;
+  const blob = new Blob([JSON.stringify(snap.payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const sName = snap.snapshotName || formatSnapshotName(snap.savedBy || 'Mahdi', snap.createdAt);
+  a.download = sName.replace(/\//g, '-') + '.json';
+  a.click();
+}
+
+function importLargeSnapshotFile(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      let parsed = JSON.parse(reader.result);
+      if (parsed && parsed.payload) parsed = parsed.payload;
+      if (!parsed || !Array.isArray(parsed.products)) { alert('Format JSON non reconnu.'); return; }
+      const defState = createDefaultState();
+      state = Object.assign(defState, parsed);
+      resetMonthlyActuals2027State();
+      const nowIso = new Date().toISOString();
+      const snap = {
+        id: 'import_' + Date.now(), label: 'Import fichier : ' + file.name, createdAt: nowIso,
+        sizeBytes: file.size, productCount: parsed.products.length,
+        promoCount: (parsed.promos || []).length, actionCount: (parsed.actions || []).length,
+        payload: JSON.parse(JSON.stringify(parsed))
+      };
+      const db = await openDB();
+      const tx = db.transaction([STORE_SNAPS, STORE_META], 'readwrite');
+      tx.objectStore(STORE_SNAPS).put(snap);
+      tx.objectStore(STORE_META).put({ key: META_LAST_SAVED, value: nowIso });
+      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      snapshotsCache.unshift(snap);
+      lastSavedAt = nowIso;
+      updateSaveStampUI();
+      renderAll();
+      showToast(`Fichier ${file.name} chargé`);
+    } catch (e) { alert('Fichier JSON invalide.'); }
+  };
+  reader.readAsText(file);
+}
+
+function renderHistoryTable() {
+  syncSaverSelects();
+  const tbl = document.getElementById('historyTable');
+  if (!tbl) return;
+  let h = '<thead><tr><th>Horodatage</th><th>Personne</th><th>Libellé</th><th>Volume</th><th>SKUs</th><th>Actions</th></tr></thead><tbody>';
+  if (!snapshotsCache.length) {
+    h += '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Aucune sauvegarde enregistrée.</td></tr>';
+  } else {
+    snapshotsCache.forEach(s => {
+      h += `<tr>
+        <td><strong>${formatTimestampFR(s.createdAt)}</strong></td>
+        <td><span style="background:#EEF2FF;color:var(--navy);padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px;">${s.savedBy || 'Mahdi'}</span></td>
+        <td><strong>${s.snapshotName || s.label || 'Sauvegarde'}</strong></td>
+        <td class="num-fmt">${formatBytesMB(s.sizeBytes)}</td>
+        <td class="num-fmt">${fmtNum(s.productCount || 0)}</td>
+        <td>
+          <button class="btn" style="padding:4px 9px;font-size:11px;" onclick="loadSnapshotById('${s.id}')">↩️ Charger</button>
+          <button class="btn secondary" style="padding:4px 9px;font-size:11px;" onclick="downloadSnapshotById('${s.id}')">⬇️</button>
+          <button class="btn danger" style="padding:4px 9px;font-size:11px;" onclick="deleteSnapshotById('${s.id}')">✕</button>
+        </td>
+      </tr>`;
+    });
+  }
+  tbl.innerHTML = h + '</tbody>';
+}
+
+function renderQuarterly2027(filteredProds) {
+  const quarters = [
+    { name: 'T1 (Jan–Mar)', months: [0,1,2] },
+    { name: 'T2 (Avr–Jun)', months: [3,4,5] },
+    { name: 'T3 (Jul–Sep)', months: [6,7,8] },
+    { name: 'T4 (Oct–Déc)', months: [9,10,11] }
+  ];
+  const qTargetVal = [0,0,0,0], qActualVal = [0,0,0,0];
+  const gammeQVal = {};
+  GAMMES.forEach(g => gammeQVal[g] = [0,0,0,0]);
+  let gt = '<thead><tr><th>Gamme</th><th>T1 Réal (DZD)</th><th>T2 Réal (DZD)</th><th>T3 Réal (DZD)</th><th>T4 Réal (DZD)</th><th>Total Réal (DZD)</th><th>Total Obj (DZD)</th><th>% Atteinte</th></tr></thead><tbody>';
+  let pt = '<thead><tr><th>Gamme</th><th>Produit</th><th>T1 Obj / Réal</th><th>T2 Obj / Réal</th><th>T3 Obj / Réal</th><th>T4 Obj / Réal</th><th>Total Obj (DZD)</th><th>Total Réal (DZD)</th></tr></thead><tbody>';
+
+  filteredProds.forEach(p => {
+    ensureMonthlyArrays(p.id, p.obj27);
+    const tArr = state.monthlyTarget2027[p.id].map(x=>Number(x)||0);
+    const aArr = state.monthlyActual2027[p.id].map(x=>Number(x)||0);
+    const price = Number(p.price) || Number(p.price26) || Number(p.price25) || 0;
+    const g = GAMMES.includes(p.gamme) ? p.gamme : 'Sebiopur';
+    const cells = quarters.map((q, qi) => {
+      const tv = q.months.reduce((s,m)=>s+tArr[m],0) * price;
+      const av = q.months.reduce((s,m)=>s+aArr[m],0) * price;
+      qTargetVal[qi] += tv; qActualVal[qi] += av; gammeQVal[g][qi] += av;
+      return `<td class="num-fmt">${fmtSpace(tv)} / <strong>${fmtSpace(av)}</strong></td>`;
+    });
+    const totT = tArr.reduce((s,v)=>s+v,0) * price, totA = aArr.reduce((s,v)=>s+v,0) * price;
+    const _rc = getProdRowClass(p); const pCls = _rc ? ` class="${_rc}"` : '';
+    pt += `<tr${pCls}><td>${g}</td><td>${formatProductLabel(p)}</td>${cells.join('')}<td class="num-fmt">${fmtDZD(totT)}</td><td class="num-fmt"><strong>${fmtDZD(totA)}</strong></td></tr>`;
+  });
+
+  const activeGammes = GAMMES.filter(g => selectedGammes.has(g));
+  let sumRealAll = 0, sumObjAll = 0;
+  activeGammes.forEach(g => {
+    const gReal = gammeQVal[g].reduce((s,v)=>s+v,0);
+    const gObj = filteredProds.filter(p=>p.gamme===g).reduce((s,p)=>{
+      ensureMonthlyArrays(p.id, p.obj27);
+      const price = Number(p.price) || Number(p.price26) || Number(p.price25) || 0;
+      return s + state.monthlyTarget2027[p.id].reduce((a,b)=>a+(Number(b)||0),0)*price;
+    },0);
+    sumRealAll += gReal; sumObjAll += gObj;
+    const att = gObj > 0 ? (gReal/gObj*100).toFixed(1)+'%' : '—';
+    gt += `<tr><td><span class="dot" style="background:${GAMME_COLORS[g]}"></span> ${g}</td>` + gammeQVal[g].map(v=>`<td class="num-fmt">${fmtDZD(v)}</td>`).join('') + `<td class="num-fmt"><strong>${fmtDZD(gReal)}</strong></td><td class="num-fmt">${fmtDZD(gObj)}</td><td><strong>${att}</strong></td></tr>`;
+  });
+  gt += `<tr class="total-row"><td>Total</td>` + qActualVal.map(v=>`<td class="num-fmt">${fmtDZD(v)}</td>`).join('') + `<td class="num-fmt">${fmtDZD(sumRealAll)}</td><td class="num-fmt">${fmtDZD(sumObjAll)}</td><td>${sumObjAll?(sumRealAll/sumObjAll*100).toFixed(1)+'%':'—'}</td></tr></tbody>`;
+  document.getElementById('quarterlyGammeTable').innerHTML = gt;
+  document.getElementById('quarterlyProductTable').innerHTML = pt + '</tbody>';
+  document.getElementById('quarterlyKpiGrid').innerHTML = quarters.map((q, i) => {
+    const att = qTargetVal[i] > 0 ? (qActualVal[i]/qTargetVal[i]*100).toFixed(1)+'%' : '—';
+    return `<div class="kpi" style="border-top-color:#1E254B"><div class="label">${q.name} Réalisé</div><div class="val">${fmtDZD(qActualVal[i])}</div><div class="sub">Obj : ${fmtDZD(qTargetVal[i])} (${att})</div></div>`;
+  }).join('');
+
+  if (charts.qVal) charts.qVal.destroy();
+  charts.qVal = new Chart(document.getElementById('quarterlyValChart'), {
+    type: 'bar',
+    data: { labels: quarters.map(q=>q.name), datasets: [
+      { label: 'Objectif (DZD)', data: qTargetVal.map(Math.round), backgroundColor: '#CBD5E1' },
+      { label: 'Réalisé (DZD)', data: qActualVal.map(Math.round), backgroundColor: '#0284C7' }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode:'index', intersect:false } }
+  });
+
+  if (charts.qGamme) charts.qGamme.destroy();
+  charts.qGamme = new Chart(document.getElementById('quarterlyGammeChart'), {
+    type: 'bar',
+    data: { labels: quarters.map(q=>q.name), datasets: activeGammes.map(g => ({ label: g, data: gammeQVal[g].map(Math.round), backgroundColor: GAMME_COLORS[g] })) },
+    options: { responsive: true, maintainAspectRatio: false, scales: { x:{stacked:true}, y:{stacked:true} } }
+  });
+}
+
+function fmtSpace(v) { return Math.round(v || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function fmtDZD(v) { return fmtSpace(v) + ' DZD'; }
+function fmtNum(v) { return fmtSpace(v); }
+function fmtPct(v) { return (v === null || !isFinite(v)) ? '—' : ((v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%'); }
+function isRedProduct(p) { const n = String((p && p.name) || '').toLowerCase(); return n.includes('gel 100ml') || n.includes('gel 100 ml') || (p && p.id === 'sku_4') || n.includes('gel nettoyant 150ml v1 2024') || (p && p.id === 'sku_3'); }
+function isNew2027Product(p) { return String((p && p.name) || '').toLowerCase().includes('(new)'); }
+function getProdRowClass(p) { if (isRedProduct(p)) return 'red-prod-row'; if (isNew2027Product(p)) return 'green-prod-row'; return ''; }
+function getProdTextClass(p) { if (isRedProduct(p)) return 'red-prod-text'; if (isNew2027Product(p)) return 'green-prod-text'; return ''; }
+function formatProductLabel(p) { return String(p.name || ''); }
+
+function renderFilterPills() {
+  const container = document.getElementById('gammeFilterPills');
+  container.innerHTML = '<span style="font-size:12px;font-weight:700;color:var(--muted);margin-right:4px;">Gammes (multi-sélection) :</span>';
+  GAMMES.forEach(g => {
+    const active = selectedGammes.has(g);
+    const pill = document.createElement('div');
+    pill.className = 'gamme-pill ' + (active ? 'active' : '');
+    pill.style.borderColor = active ? GAMME_COLORS[g] : '#CBD5E1';
+    pill.innerHTML = `<span class="dot" style="background:${GAMME_COLORS[g]}"></span>${g}`;
+    pill.onclick = () => { selectedGammes.has(g) ? selectedGammes.delete(g) : selectedGammes.add(g); renderAll(); };
+    container.appendChild(pill);
+  });
+}
+function selectAllGammes(all) { selectedGammes = all ? new Set(GAMMES) : new Set(); renderAll(); }
+
+function computeByGamme() {
+  const res = {};
+  GAMMES.forEach(g => res[g] = { vol24:0, vol25:0, vol26:0, rea27:0, obj27:0, val24:0, val25:0, val26:0, valRea27:0, val27:0 });
+  state.products.forEach(p => {
+    const g = GAMMES.includes(p.gamme) ? p.gamme : 'Sebiopur';
+    const price = Number(p.price)||0, p25 = Number(p.price25)||price, p26 = Number(p.price26)||price;
+    const actArr = (state.monthlyActual2027 && Array.isArray(state.monthlyActual2027[p.id])) ? state.monthlyActual2027[p.id] : [];
+    const rea27Vol = actArr.reduce((s,v)=>s+(Number(v)||0),0);
+    res[g].vol24 += Number(p.vol24)||0; res[g].vol25 += Number(p.vol25)||0; res[g].vol26 += Number(p.vol26)||0;
+    res[g].rea27 += rea27Vol; res[g].obj27 += Number(p.obj27)||0;
+    res[g].val24 += (Number(p.vol24)||0)*p25; res[g].val25 += (Number(p.vol25)||0)*p25;
+    res[g].val26 += (Number(p.vol26)||0)*p26; res[g].valRea27 += rea27Vol * price; res[g].val27 += (Number(p.obj27)||0)*price;
+  });
+  return res;
+}
+
+function renderKPIs(byGamme) {
+  const active = GAMMES.filter(g => selectedGammes.has(g));
+  const sum = k => active.reduce((a,g)=>a+byGamme[g][k],0);
+  const val26 = sum('val26'), val27 = sum('val27'), vol26 = sum('vol26'), vol27 = sum('obj27');
+  const totAct27 = state.actions.reduce((a,x)=>a+(Number(x.budget27)||0),0);
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi" style="border-top-color:#1E254B"><div class="label">CA Réalisé 2026</div><div class="val">${fmtDZD(val26)}</div><div class="sub">${fmtNum(vol26)} unités</div></div>
+    <div class="kpi" style="border-top-color:#22C55E"><div class="label">Objectif 2027</div><div class="val">${fmtDZD(val27)}</div><div class="sub">${fmtPct(val26?(val27-val26)/val26:null)} vs Réa-26</div></div>
+    <div class="kpi" style="border-top-color:#0284C7"><div class="label">Volumes Objectif 2027</div><div class="val">${fmtNum(vol27)}</div><div class="sub">${fmtPct(vol26?(vol27-vol26)/vol26:null)} vs Réa-26</div></div>
+    <div class="kpi" style="border-top-color:#DC2626"><div class="label">Budget Actions 2027</div><div class="val">${fmtDZD(totAct27)}</div><div class="sub">${state.actions.length} actions actives</div></div>
+  `;
+}
+
+function buildStackedChart(canvasId, byGamme, metricKeys, unitLabel) {
+  const active = GAMMES.filter(g => selectedGammes.has(g));
+  const labels = ['Réa-24','Réa-25','Réa-26','Réa-27','Obj-27'];
+  const mode = document.getElementById('shareMode').value;
+  const totals = labels.map((_,i)=>active.reduce((a,g)=>a+(byGamme[g][metricKeys[i]]||0),0));
+  const datasets = active.map(g => {
+    const raw = metricKeys.map(k=>byGamme[g][k]||0);
+    return {
+      label: g,
+      data: mode==='percent' ? raw.map((v,i)=>totals[i]?+(v/totals[i]*100).toFixed(2):0) : raw,
+      _raw: raw, _totals: totals,
+      backgroundColor: labels.map((_,i) => i===3 ? GAMME_COLORS[g]+'CC' : GAMME_COLORS[g]),
+      borderColor: labels.map((_,i) => i===3 ? '#0F172A' : GAMME_COLORS[g]),
+      borderWidth: labels.map((_,i) => i===3 ? 2 : 0),
+      borderRadius: 2
+    };
+  });
+  if (charts[canvasId]) charts[canvasId].destroy();
+  charts[canvasId] = new Chart(document.getElementById(canvasId), {
+    type: 'bar', data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode:'index', intersect:false },
+      scales: { x:{stacked:true}, y:{stacked:true, max:mode==='percent'?100:undefined, ticks:{callback:v=>mode==='percent'?v+'%':(v/1e6).toFixed(0)+(unitLabel==='DZD'?'M':'')} } },
+      plugins: { tooltip: { callbacks: { label: ctx => {
+        const raw = ctx.dataset._raw[ctx.dataIndex], tot = ctx.dataset._totals[ctx.dataIndex]||1;
+        return ` ${ctx.dataset.label}: ${unitLabel==='DZD'?fmtDZD(raw):fmtNum(raw)+' u'} (${(raw/tot*100).toFixed(1)}%)`;
+      } } } }
+    }
+  });
+}
+
+function buildGroupedChart(canvasId, byGamme, metricKeys, unitLabel) {
+  const active = GAMMES.filter(g => selectedGammes.has(g));
+  const labels = ['Réa-24','Réa-25','Réa-26','Réa-27','Obj-27'];
+  if (charts[canvasId]) charts[canvasId].destroy();
+  charts[canvasId] = new Chart(document.getElementById(canvasId), {
+    type: 'bar',
+    data: { labels, datasets: active.map(g=>({
+      label:g, data:metricKeys.map(k=>byGamme[g][k]||0),
+      backgroundColor:labels.map((_,i)=>i===3?GAMME_COLORS[g]+'CC':GAMME_COLORS[g]),
+      borderColor:labels.map((_,i)=>i===3?'#0F172A':GAMME_COLORS[g]),
+      borderWidth:labels.map((_,i)=>i===3?2:0)
+    })) },
+    options: { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false} }
+  });
+}
+
+function normalizePromoGamme(val) {
+  if (ACTION_GAMMES.includes(val)) return val;
+  const low = String(val || '').toLowerCase();
+  if (low.includes('solaire') || low.includes('protect')) return 'Skin Protect';
+  if (low.includes('hydra')) return 'Hydra Skin';
+  if (low.includes('cica')) return 'Cica Skin';
+  if (low.includes('xero')) return 'Xero Skin';
+  if (low.includes('white')) return 'White Skin';
+  if (low.includes('rosa')) return 'Rosa Skin';
+  if (low.includes('lift')) return 'Skin Lift';
+  if (low.includes('sebio')) return 'Sebiopur';
+  return 'MARQUE';
+}
+
+function syncPromosToActions() {
+  if (!Array.isArray(state.actions)) state.actions = [];
+  if (!Array.isArray(state.promos)) state.promos = [];
+  const manualActions = state.actions.filter(a => !a._fromPromo);
+  const promoActions = state.promos.map((pr, i) => {
+    const g = normalizePromoGamme(pr.gamme || pr.produit);
+    pr.gamme = g;
+    pr.produit = g;
+    const nb = Number(pr.nb_offres) || 0;
+    const mp = Number(pr.cout_mp) || 0;
+    const plv = Number(pr.plv) || 0;
+    const totInv = nb * mp + plv;
+    const label = (pr.offre || '').trim() || `Offre promo ${pr.date || (i + 1)}`;
+    return {
+      action: label,
+      canal: 'Pharmacie',
+      gamme: g,
+      budget26: 0,
+      budget27: totInv,
+      _fromPromo: true,
+      _promoIdx: i
+    };
+  });
+  state.actions = [...manualActions, ...promoActions];
+}
+
+function renderPromos() {
+  syncPromosToActions();
+  let h = `<thead><tr>
+    <th class="promo-blue">Date</th><th class="promo-blue">Offre</th><th class="promo-blue">Gamme</th>
+    <th class="promo-blue">Prix Produit PGHT</th><th class="promo-blue">Prix Matériel Promo</th><th class="promo-blue">Marge %</th>
+    <th class="promo-blue">Nombre d'offres</th><th class="promo-blue">CA prévisionnel</th><th class="promo-blue">Marge nette</th>
+    <th class="promo-blue">Total Matériel Promo</th><th class="promo-blue">Investissement PLV</th><th class="promo-blue">Total Investissement</th>
+    <th class="promo-blue">ROI</th><th class="promo-blue">Action</th>
+  </tr></thead><tbody>`;
+  state.promos.forEach((pr, i) => {
+    const pght = Number(pr.pght)||0, mp = Number(pr.cout_mp)||0, margePct = Number(pr.marge_pct)||0, nb = Number(pr.nb_offres)||0, plv = Number(pr.plv)||0;
+    const caPrev = nb * pght, margeNet = caPrev * margePct, totMp = nb * mp, totInv = totMp + plv;
+    const roi = totInv > 0 ? (margeNet - totInv) / totInv : null;
+    const roiCls = roi === null ? 'roi-bad' : (roi >= 1.0 && roi <= 1.5 ? 'roi-good' : (roi > 1.5 ? 'roi-warn' : 'roi-bad'));
+    const curGamme = normalizePromoGamme(pr.gamme || pr.produit);
+    const gammeOpts = ACTION_GAMMES.map(g => `<option value="${g}" ${g===curGamme?'selected':''}>${g}</option>`).join('');
+    h += `<tr>
+      <td class="pink-cell"><input value="${pr.date}" onchange="editPromo(${i},'date',this.value)"></td>
+      <td class="pink-cell"><input style="min-width:170px" value="${(pr.offre||'').replace(/"/g,'&quot;')}" onchange="editPromo(${i},'offre',this.value)"></td>
+      <td class="pink-cell"><select onchange="editPromo(${i},'gamme',this.value)">${gammeOpts}</select></td>
+      <td class="pink-cell"><input type="number" value="${pght}" onchange="editPromo(${i},'pght',Number(this.value))"></td>
+      <td class="pink-cell"><input type="number" value="${mp}" onchange="editPromo(${i},'cout_mp',Number(this.value))"></td>
+      <td class="pink-cell"><input type="number" step="0.01" value="${(margePct*100).toFixed(1)}" onchange="editPromo(${i},'marge_pct',Number(this.value)/100)"></td>
+      <td class="pink-cell"><input type="number" value="${nb}" onchange="editPromo(${i},'nb_offres',Number(this.value))"></td>
+      <td class="calc-cell">${fmtDZD(caPrev)}</td><td class="calc-cell">${fmtDZD(margeNet)}</td><td class="calc-cell">${fmtDZD(totMp)}</td>
+      <td class="pink-cell"><input type="number" value="${plv}" onchange="editPromo(${i},'plv',Number(this.value))"></td>
+      <td class="calc-cell">${fmtDZD(totInv)}</td><td class="${roiCls}">${roi === null ? '#DIV/0!' : Math.round(roi * 100) + '%'}</td>
+      <td><button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="deletePromo(${i})">✕</button></td>
+    </tr>`;
+  });
+  document.getElementById('promoTable').innerHTML = h + '</tbody>';
+}
+function editPromo(i, k, v) {
+  state.promos[i][k] = v;
+  if (k === 'gamme') state.promos[i].produit = v;
+  syncPromosToActions();
+  saveState();
+  renderPromos();
+  renderActionsAndPivot();
+  renderTables(computeByGamme());
+  renderRatioROI();
+}
+function addPromoRow() {
+  state.promos.push({ date:'SEP', offre:'Offre spéciale', gamme:'Sebiopur', produit:'Sebiopur', pght:1500, cout_mp:400, marge_pct:0.75, nb_offres:1000, plv:30000 });
+  syncPromosToActions();
+  saveState();
+  renderPromos();
+  renderActionsAndPivot();
+  renderTables(computeByGamme());
+  renderRatioROI();
+}
+function deletePromo(i) {
+  state.promos.splice(i,1);
+  syncPromosToActions();
+  saveState();
+  renderPromos();
+  renderActionsAndPivot();
+  renderTables(computeByGamme());
+  renderRatioROI();
+}
+
+function renderActionsAndPivot() {
+  syncPromosToActions();
+  let ah = '<thead><tr><th>Action 2027</th><th>Canal (modifiable)</th><th>Gamme (modifiable)</th><th>Budget 2026 (DZD)</th><th>Budget 2027 (DZD)</th><th>Action</th></tr></thead><tbody>';
+  state.actions.forEach((a, i) => {
+    const isPromo = !!a._fromPromo;
+    const promoBadge = isPromo ? ' <span style="background:#DBEAFE;color:#1E40AF;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;margin-left:4px;">Promo</span>' : '';
+    const delBtn = isPromo
+      ? '<span style="color:var(--muted);font-size:11px;" title="Géré depuis Offres Promo">Lié Promo</span>'
+      : `<button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="deleteAction(${i})">✕</button>`;
+    ah += `<tr>
+      <td><input class="cell-edit" style="width:210px;text-align:left" ${isPromo?'readonly':''} value="${(a.action||'').replace(/"/g,'&quot;')}" onchange="editAction(${i},'action',this.value)">${promoBadge}</td>
+      <td><select class="cell-select" ${isPromo?'disabled':''} onchange="editAction(${i},'canal',this.value)">${CANAUX.map(c=>`<option ${c===a.canal?'selected':''}>${c}</option>`).join('')}</select></td>
+      <td><select class="cell-select" ${isPromo?'disabled':''} onchange="editAction(${i},'gamme',this.value)">${ACTION_GAMMES.map(g=>`<option ${g===a.gamme?'selected':''}>${g}</option>`).join('')}</select></td>
+      <td><input class="cell-edit" type="number" ${isPromo?'readonly':''} value="${a.budget26||0}" onchange="editAction(${i},'budget26',Number(this.value))"></td>
+      <td><input class="cell-edit" type="number" ${isPromo?'readonly':''} value="${a.budget27||0}" onchange="editAction(${i},'budget27',Number(this.value))"></td>
+      <td>${delBtn}</td>
+    </tr>`;
+  });
+  const tot26 = state.actions.reduce((s,a)=>s+(Number(a.budget26)||0),0), tot27 = state.actions.reduce((s,a)=>s+(Number(a.budget27)||0),0);
+  ah += `<tr class="total-row"><td>Total Actions</td><td></td><td></td><td>${fmtDZD(tot26)}</td><td>${fmtDZD(tot27)}</td><td></td></tr></tbody>`;
+  document.getElementById('actionsTable').innerHTML = ah;
+
+  const pivot = {};
+  ACTION_GAMMES.forEach(g => { pivot[g] = {}; CANAUX.forEach(c => pivot[g][c] = 0); });
+  state.actions.forEach(a => { pivot[ACTION_GAMMES.includes(a.gamme)?a.gamme:'MARQUE'][CANAUX.includes(a.canal)?a.canal:'Pharmacie'] += Number(a.budget27) || 0; });
+  let ph = '<thead><tr><th>Gamme</th>' + CANAUX.map(c=>`<th>${c}</th>`).join('') + '<th>Total Gamme</th><th>Part %</th></tr></thead><tbody>';
+  const canalTotals = {}; CANAUX.forEach(c=>canalTotals[c]=0);
+  ACTION_GAMMES.forEach(g => {
+    const rowSum = CANAUX.reduce((s,c)=>s+pivot[g][c],0);
+    CANAUX.forEach(c=>canalTotals[c]+=pivot[g][c]);
+    ph += `<tr><td><span class="dot" style="background:${GAMME_COLORS[g]||'#1E254B'}"></span> <strong>${g}</strong></td>` + CANAUX.map(c=>`<td class="num-fmt">${fmtDZD(pivot[g][c])}</td>`).join('') + `<td class="num-fmt"><strong>${fmtDZD(rowSum)}</strong></td><td>${tot27?(rowSum/tot27*100).toFixed(1)+'%':'—'}</td></tr>`;
+  });
+  ph += `<tr class="total-row"><td>Total Gammes Actives (+ MARQUE)</td>` + CANAUX.map(c=>`<td class="num-fmt">${fmtDZD(canalTotals[c])}</td>`).join('') + `<td class="num-fmt">${fmtDZD(tot27)}</td><td>100.0%</td></tr></tbody>`;
+  document.getElementById('pivotCanalGammeTable').innerHTML = ph;
+
+  const activeGammes = ACTION_GAMMES.filter(g => CANAUX.reduce((s,c)=>s+pivot[g][c],0) > 0);
+  if (charts.expGamme) charts.expGamme.destroy();
+  charts.expGamme = new Chart(document.getElementById('expByGammeChart'), {
+    type: 'bar',
+    data: { labels: activeGammes, datasets: [{ label:'Dépenses 2027 (DZD)', data: activeGammes.map(g=>CANAUX.reduce((s,c)=>s+pivot[g][c],0)), backgroundColor: activeGammes.map(g=>GAMME_COLORS[g]||'#1E254B') }] },
+    options: { responsive:true, maintainAspectRatio:false }
+  });
+  if (charts.expCanal) charts.expCanal.destroy();
+  const canalPctData = CANAUX.map(c => tot27 > 0 ? +((canalTotals[c] / tot27) * 100).toFixed(1) : 0);
+  charts.expCanal = new Chart(document.getElementById('expByCanalChart'), {
+    type: 'pie',
+    data: {
+      labels: CANAUX,
+      datasets: [{
+        data: canalPctData,
+        _rawValues: CANAUX.map(c => canalTotals[c]),
+        backgroundColor: CANAUX.map(c => CANAL_COLORS[c])
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const pct = ctx.parsed;
+              const raw = (ctx.dataset._rawValues && ctx.dataset._rawValues[ctx.dataIndex]) || 0;
+              return ` ${ctx.label}: ${pct}% (${fmtDZD(raw)})`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+let pendingActionsDraft = false, pendingProductsDraft = false;
+function setPendingUI(scope, isPending) {
+  if (scope === 'actions' || scope === 'all') {
+    pendingActionsDraft = isPending;
+    document.getElementById('validateActionsBtn').style.display = isPending ? 'inline-flex' : 'none';
+    document.getElementById('pendingActionsBadge').style.display = isPending ? 'inline-flex' : 'none';
+  }
+  if (scope === 'editor' || scope === 'all') {
+    pendingProductsDraft = isPending;
+    document.getElementById('validateEditorBtn').style.display = isPending ? 'inline-flex' : 'none';
+    document.getElementById('pendingEditorBadge').style.display = isPending ? 'inline-flex' : 'none';
+  }
+}
+function editAction(i, k, v) { state.actions[i][k] = v; setPendingUI('actions', true); }
+function addActionRow() { state.actions.push({ action:'', canal:'Pharmacie', gamme:'Sebiopur', budget26:0, budget27:0, _draft:true }); setPendingUI('actions', true); renderActionsAndPivot(); }
+function deleteAction(i) { state.actions.splice(i,1); setPendingUI('actions', true); renderActionsAndPivot(); }
+function distributeProductTargetToMonthly(p) {
+  ensureMonthlyArrays(p.id, p.obj27);
+  const w = SEASON_WEIGHTS[p.gamme] || Array(12).fill(1/12);
+  const annual = Math.max(0, Number(p.obj27) || 0);
+  const weightsSum = w.reduce((s, x) => s + (Number(x) || 0), 0) || 1;
+  const arr = w.map(x => Math.round(annual * (Number(x) || 0) / weightsSum));
+  const diff = annual - arr.reduce((s, v) => s + v, 0);
+  if (arr.length > 0 && diff !== 0) {
+    const maxIdx = arr.reduce((best, val, idx) => val > arr[best] ? idx : best, 0);
+    arr[maxIdx] = Math.max(0, arr[maxIdx] + diff);
+  }
+  state.monthlyTarget2027[p.id] = arr;
+}
+function validateAndUpdateAll() {
+  state.actions = (state.actions || []).map(a => { const c = Object.assign({}, a); delete c._draft; return c; });
+  state.products = (state.products || []).map(p => {
+    const c = Object.assign({}, p);
+    delete c._draft;
+    delete c._prevObj27;
+    c.obj27 = Number(c.obj27) || 0;
+    ensureMonthlyArrays(c.id, c.obj27);
+    return c;
+  });
+  setPendingUI('all', false);
+  saveState();
+  renderAll();
+  showToast('Données validées et tous les onglets mis à jour');
+}
+
+function getYtdStatusDot(pct) {
+  if (pct === null || !isFinite(pct)) return '<span class="status-dot" style="background:#94A3B8;"></span>';
+  if (pct < 80) return '<span class="status-dot red"></span>';
+  if (pct < 90) return '<span class="status-dot yellow"></span>';
+  if (pct < 100) return '<span class="status-dot light-green"></span>';
+  return '<span class="status-dot dark-green"></span>';
+}
+let selectedYtdMonthIdx = null;
+function getYtdMonthIdx() {
+  if (selectedYtdMonthIdx !== null) return selectedYtdMonthIdx;
+  const saved = Number(state.ytdMonthIdx);
+  selectedYtdMonthIdx = (Number.isInteger(saved) && saved >= 0 && saved <= 11) ? saved : new Date().getMonth();
+  return selectedYtdMonthIdx;
+}
+function setYtdMonth(val) { selectedYtdMonthIdx = Math.max(0, Math.min(11, Number(val) || 0)); state.ytdMonthIdx = selectedYtdMonthIdx; renderYtdOverviewTable(); }
+function syncYtdMonthSelect() { const sel = document.getElementById('ytdMonthSelect'); if (sel) sel.value = String(getYtdMonthIdx()); }
+
+function renderYtdOverviewTable() {
+  const tbl = document.getElementById('ytdOverviewTable');
+  if (!tbl) return;
+  syncYtdMonthSelect();
+  const mIdx = getYtdMonthIdx(), ytdCount = mIdx + 1;
+  const active = GAMMES.filter(g => selectedGammes.has(g));
+  let html = `<thead><tr><th rowspan="2" style="text-align:left;vertical-align:middle;">Gamme / Produit</th><th colspan="4" class="ytd-sep-ca">CA YTD vs Objectif YTD (DZD)</th><th colspan="4">Unités YTD vs Objectif YTD (Unités)</th></tr><tr><th>CA YTD</th><th>Objectif YTD</th><th>% Réal. CA</th><th class="ytd-sep-ca">Écart CA</th><th>Unités YTD</th><th>Objectif YTD (u)</th><th>% Réal. (u)</th><th>Écart (u)</th></tr></thead><tbody>`;
+  let totCaReal = 0, totCaObj = 0, totVolReal = 0, totVolObj = 0;
+  active.forEach(g => {
+    const prods = state.products.filter(p => p.gamme === g);
+    let gCaReal = 0, gCaObj = 0, gVolReal = 0, gVolObj = 0;
+    const prodRows = prods.map(p => {
+      ensureMonthlyArrays(p.id, p.obj27);
+      const price = Number(p.price) || Number(p.price26) || Number(p.price25) || 0;
+      const volReal = (state.monthlyActual2027[p.id] || []).slice(0, ytdCount).reduce((s,v)=>s+(Number(v)||0),0);
+      const volObj = (state.monthlyTarget2027[p.id] || []).slice(0, ytdCount).reduce((s,v)=>s+(Number(v)||0),0);
+      const caReal = volReal * price, caObj = volObj * price;
+      gCaReal += caReal; gCaObj += caObj; gVolReal += volReal; gVolObj += volObj;
+      const caPct = caObj > 0 ? (caReal / caObj) * 100 : null, volPct = volObj > 0 ? (volReal / volObj) * 100 : null;
+      return `<tr class="prod-row"><td class="${getProdTextClass(p)}">${p.name}</td><td class="num-fmt">${fmtDZD(caReal)}</td><td class="num-fmt">${fmtDZD(caObj)}</td><td style="text-align:center;"><span class="pct-pill">${getYtdStatusDot(caPct)}${caPct===null?'—':caPct.toFixed(1)+'%'}</span></td><td class="num-fmt ytd-sep-ca">${fmtDZD(caReal-caObj)}</td><td class="num-fmt">${fmtNum(volReal)}</td><td class="num-fmt">${fmtNum(volObj)}</td><td style="text-align:center;"><span class="pct-pill">${getYtdStatusDot(volPct)}${volPct===null?'—':volPct.toFixed(1)+'%'}</span></td><td class="num-fmt">${fmtNum(volReal-volObj)}</td></tr>`;
+    }).join('');
+    totCaReal += gCaReal; totCaObj += gCaObj; totVolReal += gVolReal; totVolObj += gVolObj;
+    const gCaPct = gCaObj > 0 ? (gCaReal / gCaObj) * 100 : null, gVolPct = gVolObj > 0 ? (gVolReal / gVolObj) * 100 : null;
+    html += `<tr class="gamme-row"><td><span class="dot" style="background:${GAMME_COLORS[g]}"></span> ${g}</td><td class="num-fmt">${fmtDZD(gCaReal)}</td><td class="num-fmt">${fmtDZD(gCaObj)}</td><td style="text-align:center;"><span class="pct-pill">${getYtdStatusDot(gCaPct)}${gCaPct===null?'—':gCaPct.toFixed(1)+'%'}</span></td><td class="num-fmt ytd-sep-ca">${fmtDZD(gCaReal-gCaObj)}</td><td class="num-fmt">${fmtNum(gVolReal)}</td><td class="num-fmt">${fmtNum(gVolObj)}</td><td style="text-align:center;"><span class="pct-pill">${getYtdStatusDot(gVolPct)}${gVolPct===null?'—':gVolPct.toFixed(1)+'%'}</span></td><td class="num-fmt">${fmtNum(gVolReal-gVolObj)}</td></tr>` + prodRows;
+  });
+  const totCaPct = totCaObj > 0 ? (totCaReal / totCaObj) * 100 : null, totVolPct = totVolObj > 0 ? (totVolReal / totVolObj) * 100 : null;
+  html += `<tr class="total-row"><td>Total YTD</td><td class="num-fmt">${fmtDZD(totCaReal)}</td><td class="num-fmt">${fmtDZD(totCaObj)}</td><td style="text-align:center;"><span class="pct-pill">${getYtdStatusDot(totCaPct)}${totCaPct===null?'—':totCaPct.toFixed(1)+'%'}</span></td><td class="num-fmt ytd-sep-ca">${fmtDZD(totCaReal-totCaObj)}</td><td class="num-fmt">${fmtNum(totVolReal)}</td><td class="num-fmt">${fmtNum(totVolObj)}</td><td style="text-align:center;"><span class="pct-pill">${getYtdStatusDot(totVolPct)}${totVolPct===null?'—':totVolPct.toFixed(1)+'%'}</span></td><td class="num-fmt">${fmtNum(totVolReal-totVolObj)}</td></tr></tbody>`;
+  tbl.innerHTML = html;
+}
+
+function getEvo27vs26Cell(vol26, obj27) {
+  const v26 = Number(vol26) || 0;
+  const o27 = Number(obj27) || 0;
+  if (v26 <= 0) {
+    if (o27 > 0) return '<td class="evo-black" style="text-align:center;">NEW (+100%+)</td>';
+    return '<td style="text-align:center;color:var(--muted);">—</td>';
+  }
+  const evo = ((o27 - v26) / v26) * 100;
+  const label = (evo >= 0 ? '+' : '') + evo.toFixed(1) + '%';
+  let cls = 'evo-black';
+  if (evo < 0) cls = 'evo-red';
+  else if (evo <= 20) cls = 'evo-yellow';
+  else if (evo <= 45) cls = 'evo-green';
+  return `<td class="${cls}" style="text-align:center;">${label}</td>`;
+}
+
+function renderTables(byGamme) {
+  renderYtdOverviewTable();
+  const filteredProds = state.products.filter(p => selectedGammes.has(p.gamme));
+  const mkRows = fn => filteredProds.map(p => {
+    const price = Number(p.price)||0, p25 = Number(p.price25)||price, p26 = Number(p.price26)||price;
+    const v = fn(p, price, p25, p26);
+    const _rc = getProdRowClass(p); const pCls = _rc ? ` class="${_rc}"` : '';
+    return `<tr${pCls}><td>${p.gamme}</td><td>${formatProductLabel(p)}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td><td>${v[3]}</td></tr>`;
+  }).join('');
+  const head = '<thead><tr><th>Gamme</th><th>Produit</th><th>Réa-24</th><th>Réa-25</th><th>Réa-26</th><th>Obj-27</th></tr></thead><tbody>';
+  document.getElementById('tableValues').innerHTML = head + mkRows((p,price,p25,p26)=>[p.vol24*p25,p.vol25*p25,p.vol26*p26,p.obj27*price].map(fmtDZD)) + '</tbody>';
+  document.getElementById('tableUnits').innerHTML = head + mkRows(p=>[p.vol24,p.vol25,p.vol26,p.obj27].map(fmtNum)) + '</tbody>';
+  document.getElementById('tablePrices').innerHTML = head + mkRows((p,price,p25,p26)=>[p25,p25,p26,price].map(fmtDZD)) + '</tbody>';
+
+  const active = GAMMES.filter(g => selectedGammes.has(g));
+  let yh = '<thead><tr><th>Gamme</th><th>Réa-25 vs Réa-24</th><th>Réa-26 vs Réa-25</th><th>Obj-27 vs Réa-26</th></tr></thead><tbody>';
+  let tot24 = 0, tot25 = 0, tot26 = 0, tot27 = 0;
+  active.forEach(g => {
+    const d = byGamme[g];
+    tot24 += d.val24 || 0;
+    tot25 += d.val25 || 0;
+    tot26 += d.val26 || 0;
+    tot27 += d.val27 || 0;
+    const dotColor = GAMME_COLORS[g] || '#1E254B';
+    yh += `<tr><td><span class="dot" style="background:${dotColor};margin-right:8px;"></span><strong>${g}</strong></td><td>${fmtPct(d.val24?(d.val25-d.val24)/d.val24:null)}</td><td>${fmtPct(d.val25?(d.val26-d.val25)/d.val25:null)}</td><td>${fmtPct(d.val26?(d.val27-d.val26)/d.val26:null)}</td></tr>`;
+  });
+  yh += `<tr class="total-row"><td>Total</td><td>${fmtPct(tot24?(tot25-tot24)/tot24:null)}</td><td>${fmtPct(tot25?(tot26-tot25)/tot25:null)}</td><td>${fmtPct(tot26?(tot27-tot26)/tot26:null)}</td></tr>`;
+  document.getElementById('yoyTable').innerHTML = yh + '</tbody>';
+
+  let ysh = '<thead><tr><th>Gamme</th><th>Produit</th><th>Réa-25 vs Réa-24</th><th>Réa-26 vs Réa-25</th><th>Obj-27 vs Réa-26</th></tr></thead><tbody>';
+  let skuTot24 = 0, skuTot25 = 0, skuTot26 = 0, skuTot27 = 0;
+  filteredProds.forEach(p => {
+    const price = Number(p.price) || 0;
+    const p25 = Number(p.price25) || price;
+    const p26 = Number(p.price26) || price;
+    const v24 = (Number(p.vol24) || 0) * p25;
+    const v25 = (Number(p.vol25) || 0) * p25;
+    const v26 = (Number(p.vol26) || 0) * p26;
+    const v27 = (Number(p.obj27) || 0) * price;
+    skuTot24 += v24; skuTot25 += v25; skuTot26 += v26; skuTot27 += v27;
+    const dotColor = GAMME_COLORS[p.gamme] || '#1E254B';
+    const _rc = getProdRowClass(p);
+    const pCls = _rc ? ` class="${_rc}"` : '';
+    ysh += `<tr${pCls}><td><span class="dot" style="background:${dotColor};margin-right:6px;"></span>${p.gamme}</td><td>${formatProductLabel(p)}</td><td>${fmtPct(v24?(v25-v24)/v24:null)}</td><td>${fmtPct(v25?(v26-v25)/v25:null)}</td><td>${fmtPct(v26?(v27-v26)/v26:null)}</td></tr>`;
+  });
+  ysh += `<tr class="total-row"><td>Total</td><td></td><td>${fmtPct(skuTot24?(skuTot25-skuTot24)/skuTot24:null)}</td><td>${fmtPct(skuTot25?(skuTot26-skuTot25)/skuTot25:null)}</td><td>${fmtPct(skuTot26?(skuTot27-skuTot26)/skuTot26:null)}</td></tr>`;
+  document.getElementById('yoySkuTable').innerHTML = ysh + '</tbody>';
+
+  if (charts.yoy) charts.yoy.destroy();
+  charts.yoy = new Chart(document.getElementById('yoyChart'), {
+    type: 'bar',
+    data: { labels: active, datasets: [
+      { label:'Réa-26 vs Réa-25 (%)', data: active.map(g=>byGamme[g].val25?+((byGamme[g].val26-byGamme[g].val25)/byGamme[g].val25*100).toFixed(1):0), backgroundColor:'#1E254B' },
+      { label:'Obj-27 vs Réa-26 (%)', data: active.map(g=>byGamme[g].val26?+((byGamme[g].val27-byGamme[g].val26)/byGamme[g].val26*100).toFixed(1):0), backgroundColor:'#22C55E' }
+    ] },
+    options: { responsive:true, maintainAspectRatio:false }
+  });
+
+  document.getElementById('pricingTable').innerHTML = '<thead><tr><th>Gamme</th><th>Produit</th><th>Prix 2025</th><th>Prix 2026</th><th>Prix 2027 (Actif)</th><th>Écart 27 vs 26</th></tr></thead><tbody>' +
+    filteredProds.map(p=>{
+      const p26 = Number(p.price26)||0, p27 = Number(p.price)||0;
+      const _rc = getProdRowClass(p); const pCls = _rc ? ` class="${_rc}"` : '';
+      return `<tr${pCls}><td>${p.gamme}</td><td>${formatProductLabel(p)}</td><td>${fmtDZD(p.price25)}</td><td>${fmtDZD(p26)}</td><td>${fmtDZD(p27)}</td><td>${fmtPct(p26?(p27-p26)/p26:null)}</td></tr>`;
+    }).join('') + '</tbody>';
+
+  const expPivot26 = {}, expPivot27 = {};
+  ACTION_GAMMES.forEach(g => { expPivot26[g] = { 'Pharmacie':0,'Médical':0,'Grand Public & Digital':0,'Fonctionnement':0 }; expPivot27[g] = { 'Pharmacie':0,'Médical':0,'Grand Public & Digital':0,'Fonctionnement':0 }; });
+  (state.actions || []).forEach(a => {
+    const g = ACTION_GAMMES.includes(a.gamme) ? a.gamme : 'MARQUE', c = CANAUX.includes(a.canal) ? a.canal : 'Pharmacie';
+    expPivot26[g][c] += Number(a.budget26)||0; expPivot27[g][c] += Number(a.budget27)||0;
+  });
+  const expGammesOrder = [...GAMMES, 'MARQUE'];
+  let sumP26=0,sumM26=0,sumD26=0,sumF26=0,sumTot26=0,sumP27=0,sumM27=0,sumD27=0,sumF27=0,sumTot27=0;
+  const expRowsHtml = expGammesOrder.map(g => {
+    const p26=expPivot26[g]['Pharmacie'], m26=expPivot26[g]['Médical'], d26=expPivot26[g]['Grand Public & Digital'], f26=expPivot26[g]['Fonctionnement'], tot26=p26+m26+d26+f26;
+    const p27=expPivot27[g]['Pharmacie'], m27=expPivot27[g]['Médical'], d27=expPivot27[g]['Grand Public & Digital'], f27=expPivot27[g]['Fonctionnement'], tot27=p27+m27+d27+f27;
+    sumP26+=p26;sumM26+=m26;sumD26+=d26;sumF26+=f26;sumTot26+=tot26; sumP27+=p27;sumM27+=m27;sumD27+=d27;sumF27+=f27;sumTot27+=tot27;
+    return `<tr><td><span class="dot" style="background:${GAMME_COLORS[g]||'#1E254B'}"></span> <strong>${g}</strong></td><td class="num-fmt">${fmtDZD(p26)}</td><td class="num-fmt">${fmtDZD(m26)}</td><td class="num-fmt">${fmtDZD(d26)}</td><td class="num-fmt">${fmtDZD(f26)}</td><td class="num-fmt ytd-sep-ca"><strong>${fmtDZD(tot26)}</strong></td><td class="num-fmt">${fmtDZD(p27)}</td><td class="num-fmt">${fmtDZD(m27)}</td><td class="num-fmt">${fmtDZD(d27)}</td><td class="num-fmt">${fmtDZD(f27)}</td><td class="num-fmt"><strong>${fmtDZD(tot27)}</strong></td><td class="num-fmt">${fmtDZD(tot27-tot26)}</td></tr>`;
+  }).join('');
+  document.getElementById('expensesTable').innerHTML = `<thead><tr><th rowspan="2">Gamme</th><th colspan="5" class="ytd-sep-ca" style="text-align:center;">Exercice 2026</th><th colspan="5" style="text-align:center;">Exercice 2027</th><th rowspan="2">Écart</th></tr><tr><th>Pharma</th><th>Médical</th><th>Digital</th><th>Fonct.</th><th class="ytd-sep-ca">Total 2026</th><th>Pharma</th><th>Médical</th><th>Digital</th><th>Fonct.</th><th>Total 2027</th></tr></thead><tbody>` + expRowsHtml + `<tr class="total-row"><td>Total</td><td class="num-fmt">${fmtDZD(sumP26)}</td><td class="num-fmt">${fmtDZD(sumM26)}</td><td class="num-fmt">${fmtDZD(sumD26)}</td><td class="num-fmt">${fmtDZD(sumF26)}</td><td class="num-fmt ytd-sep-ca">${fmtDZD(sumTot26)}</td><td class="num-fmt">${fmtDZD(sumP27)}</td><td class="num-fmt">${fmtDZD(sumM27)}</td><td class="num-fmt">${fmtDZD(sumD27)}</td><td class="num-fmt">${fmtDZD(sumF27)}</td><td class="num-fmt">${fmtDZD(sumTot27)}</td><td class="num-fmt">${fmtDZD(sumTot27-sumTot26)}</td></tr></tbody>`;
+
+  const pctFmt = (v, tot) => tot > 0 ? ((v / tot) * 100).toFixed(1) + '%' : '0.0%';
+  const expPctRowsHtml = expGammesOrder.map(g => {
+    const p26=expPivot26[g]['Pharmacie'], m26=expPivot26[g]['Médical'], d26=expPivot26[g]['Grand Public & Digital'], f26=expPivot26[g]['Fonctionnement'], totG26=p26+m26+d26+f26;
+    const p27=expPivot27[g]['Pharmacie'], m27=expPivot27[g]['Médical'], d27=expPivot27[g]['Grand Public & Digital'], f27=expPivot27[g]['Fonctionnement'], totG27=p27+m27+d27+f27;
+    const ecartPct = (sumTot27 > 0 ? (totG27/sumTot27)*100 : 0) - (sumTot26 > 0 ? (totG26/sumTot26)*100 : 0);
+    return `<tr><td><span class="dot" style="background:${GAMME_COLORS[g]||'#1E254B'}"></span> <strong>${g}</strong></td><td class="num-fmt">${pctFmt(p26,sumTot26)}</td><td class="num-fmt">${pctFmt(m26,sumTot26)}</td><td class="num-fmt">${pctFmt(d26,sumTot26)}</td><td class="num-fmt">${pctFmt(f26,sumTot26)}</td><td class="num-fmt ytd-sep-ca"><strong>${pctFmt(totG26,sumTot26)}</strong></td><td class="num-fmt">${pctFmt(p27,sumTot27)}</td><td class="num-fmt">${pctFmt(m27,sumTot27)}</td><td class="num-fmt">${pctFmt(d27,sumTot27)}</td><td class="num-fmt">${pctFmt(f27,sumTot27)}</td><td class="num-fmt"><strong>${pctFmt(totG27,sumTot27)}</strong></td><td class="num-fmt">${(ecartPct>=0?'+':'') + ecartPct.toFixed(1) + ' pts'}</td></tr>`;
+  }).join('');
+  document.getElementById('expensesPctTable').innerHTML = `<thead><tr><th rowspan="2">Gamme</th><th colspan="5" class="ytd-sep-ca" style="text-align:center;">Exercice 2026 (%)</th><th colspan="5" style="text-align:center;">Exercice 2027 (%)</th><th rowspan="2">Écart (pts)</th></tr><tr><th>Pharma</th><th>Médical</th><th>Digital</th><th>Fonct.</th><th class="ytd-sep-ca">Part 2026</th><th>Pharma</th><th>Médical</th><th>Digital</th><th>Fonct.</th><th>Part 2027</th></tr></thead><tbody>` + expPctRowsHtml + `<tr class="total-row"><td>Total</td><td class="num-fmt">${pctFmt(sumP26,sumTot26)}</td><td class="num-fmt">${pctFmt(sumM26,sumTot26)}</td><td class="num-fmt">${pctFmt(sumD26,sumTot26)}</td><td class="num-fmt">${pctFmt(sumF26,sumTot26)}</td><td class="num-fmt ytd-sep-ca">${sumTot26>0?'100.0%':'0.0%'}</td><td class="num-fmt">${pctFmt(sumP27,sumTot27)}</td><td class="num-fmt">${pctFmt(sumM27,sumTot27)}</td><td class="num-fmt">${pctFmt(sumD27,sumTot27)}</td><td class="num-fmt">${pctFmt(sumF27,sumTot27)}</td><td class="num-fmt">${sumTot27>0?'100.0%':'0.0%'}</td><td class="num-fmt">0.0 pts</td></tr></tbody>`;
+
+  renderMonthly2027(filteredProds);
+
+  document.getElementById('editorTable').innerHTML = '<thead><tr><th>Gamme</th><th>Produit</th><th>Prix 2027</th><th>Vol 2025</th><th>Vol 2026</th><th>Obj 27</th><th>Évolution Obj 27 / Vol 2026</th><th>Action</th></tr></thead><tbody>' +
+    state.products.map((p,i)=>{
+      const isDraft = !!p._draft;
+      const rCls = getProdRowClass(p);
+      const delBtn = isDraft ? `<button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="deleteDraftProductRow(${i})">✕</button>` : '<span style="color:var(--muted);font-size:11px;">—</span>';
+      return `<tr${rCls?` class="${rCls}"`:''}>
+      <td><select class="cell-select" onchange="editProd(${i},'gamme',this.value)">${GAMMES.map(g=>`<option ${g===p.gamme?'selected':''}>${g}</option>`).join('')}</select></td>
+      <td><input class="cell-edit ${getProdTextClass(p)}" style="width:240px;text-align:left" value="${(p.name||'').replace(/"/g,'&quot;')}" onchange="editProd(${i},'name',this.value)"></td>
+      <td><input class="cell-edit" type="number" step="0.01" value="${p.price}" onchange="editProd(${i},'price',Number(this.value))"></td>
+      <td><input class="cell-edit" type="number" value="${p.vol25}" onchange="editProd(${i},'vol25',Number(this.value))"></td>
+      <td><input class="cell-edit" type="number" value="${p.vol26}" onchange="editProd(${i},'vol26',Number(this.value))"></td>
+      <td><input class="cell-edit" type="number" value="${p.obj27}" onchange="editProd(${i},'obj27',Number(this.value))"></td>
+      ${getEvo27vs26Cell(p.vol26, p.obj27)}
+      <td style="text-align:center;">${delBtn}</td>
+    </tr>`;
+    }).join('') + '</tbody>';
+}
+
+function editProd(idx, field, val) { const p = state.products[idx]; if (field === 'obj27' && p._prevObj27 === undefined) p._prevObj27 = Number(p.obj27) || 0; p[field] = val; setPendingUI('editor', true); }
+function addProductRow() {
+  const id = 'sku_custom_' + Date.now();
+  state.products.push({ id, gamme:'Sebiopur', name:'', price25:0, price26:0, price:0, vol24:0, vol25:0, vol26:0, obj27:0, _draft:true });
+  ensureMonthlyArrays(id, 0); setPendingUI('editor', true); renderTables(computeByGamme());
+}
+function deleteDraftProductRow(idx) {
+  const prod = state.products[idx]; if (!prod || !prod._draft) return;
+  delete state.monthlyTarget2027[prod.id]; delete state.monthlyActual2027[prod.id];
+  state.products.splice(idx, 1); setPendingUI('editor', state.products.some(p=>!!p._draft)); renderTables(computeByGamme());
+}
+function ensureMonthlyArrays(pid, obj27) {
+  if (!state.monthlyTarget2027) state.monthlyTarget2027 = {};
+  if (!state.monthlyActual2027) state.monthlyActual2027 = {};
+  if (!Array.isArray(state.monthlyTarget2027[pid])) state.monthlyTarget2027[pid] = Array(12).fill(Math.round((obj27||0)/12));
+  if (!Array.isArray(state.monthlyActual2027[pid])) state.monthlyActual2027[pid] = Array(12).fill(0);
+}
+
+function renderMonthly2027(filteredProds) {
+  let sumTargetVol = 0, sumActualVol = 0, sumTargetVal = 0, sumActualVal = 0, sumFixedObj27 = 0;
+  const monthTargetVal = Array(12).fill(0), monthActualVal = Array(12).fill(0);
+  const gammeStats = {}; GAMMES.forEach(g => gammeStats[g] = { targetVal:0, actualVal:0 });
+  let th = '<thead><tr><th>Gamme</th><th>Produit</th>' + MONTHS.map(m=>`<th>Obj ${m}</th>`).join('') + '<th>Total Obj (u)</th><th>Obj Valeur (DZD)</th><th>OBJ 27 (Édition Directe)</th><th>Écart Ajustement</th></tr></thead><tbody>';
+  let ah = '<thead><tr><th>Gamme</th><th>Produit</th>' + MONTHS.map(m=>`<th>Réal ${m}</th>`).join('') + '<th>Total Réal (u)</th><th>Écart (u)</th><th>% Atteinte</th></tr></thead><tbody>';
+  let vh = '<thead><tr><th>Gamme</th><th>Produit</th><th>Prix (DZD)</th><th>Obj Valeur (DZD)</th><th>Réal Valeur (DZD)</th><th>Écart (DZD)</th><th>% Atteinte</th></tr></thead><tbody>';
+
+  filteredProds.forEach(p => {
+    ensureMonthlyArrays(p.id, p.obj27);
+    const tArr = state.monthlyTarget2027[p.id].map(x=>Number(x)||0), aArr = state.monthlyActual2027[p.id].map(x=>Number(x)||0);
+    const price = Number(p.price) || Number(p.price26) || Number(p.price25) || 0;
+    const tVol = tArr.reduce((s,v)=>s+v,0), aVol = aArr.reduce((s,v)=>s+v,0);
+    const tVal = tVol * price, aVal = aVol * price, att = tVal > 0 ? aVal / tVal : 0;
+    for (let m=0;m<12;m++) { monthTargetVal[m] += tArr[m]*price; monthActualVal[m] += aArr[m]*price; }
+    sumTargetVol += tVol; sumActualVol += aVol; sumTargetVal += tVal; sumActualVal += aVal;
+    const g = GAMMES.includes(p.gamme) ? p.gamme : 'Sebiopur';
+    gammeStats[g].targetVal += tVal; gammeStats[g].actualVal += aVal;
+    const attCls = att >= 1 ? 'att-good' : (att >= 0.8 ? 'att-mid' : 'att-low');
+    const _rc = getProdRowClass(p); const pCls = _rc ? ` class="${_rc}"` : '';
+    const fixedObj27 = Number(p.obj27) || 0;
+    const diffVol = tVol - fixedObj27;
+    let cmpHtml = '<span class="cmp-badge cmp-eq">= Égal</span>';
+    if (diffVol > 0) cmpHtml = `<span class="cmp-badge cmp-sup">▲ Supérieur (+${fmtNum(diffVol)})</span>`;
+    else if (diffVol < 0) cmpHtml = `<span class="cmp-badge cmp-inf">▼ Inférieur (${fmtNum(diffVol)})</span>`;
+    sumFixedObj27 += fixedObj27;
+    th += `<tr${pCls}><td>${p.gamme}</td><td>${p.name}</td>` + tArr.map((val,idx)=>`<td><input class="m-input m-target" type="number" value="${val}" onchange="updateMonthlyArr('monthlyTarget2027','${p.id}',${idx},this.value)"></td>`).join('') + `<td class="num-fmt"><strong>${fmtNum(tVol)}</strong></td><td class="num-fmt"><strong>${fmtDZD(tVal)}</strong></td><td class="num-fmt"><strong>${fmtNum(fixedObj27)}</strong></td><td style="text-align:center;">${cmpHtml}</td></tr>`;
+    ah += `<tr${pCls}><td>${p.gamme}</td><td>${p.name}</td>` + aArr.map((val,idx)=>`<td><input class="m-input m-actual" type="number" value="${val}" onchange="updateMonthlyArr('monthlyActual2027','${p.id}',${idx},this.value)"></td>`).join('') + `<td class="num-fmt"><strong>${fmtNum(aVol)}</strong></td><td class="num-fmt">${fmtNum(aVol-tVol)}</td><td class="${attCls}">${tVol>0?(att*100).toFixed(1)+'%':'—'}</td></tr>`;
+    vh += `<tr${pCls}><td>${p.gamme}</td><td>${p.name}</td><td class="num-fmt">${fmtDZD(price)}</td><td class="num-fmt">${fmtDZD(tVal)}</td><td class="num-fmt"><strong>${fmtDZD(aVal)}</strong></td><td class="num-fmt">${fmtDZD(aVal-tVal)}</td><td class="${attCls}">${tVal>0?(att*100).toFixed(1)+'%':'—'}</td></tr>`;
+  });
+  const totAtt = sumTargetVal > 0 ? sumActualVal / sumTargetVal : 0;
+  const totDiffVol = sumTargetVol - sumFixedObj27;
+  let totCmpHtml = '<span class="cmp-badge cmp-eq">= Égal</span>';
+  if (totDiffVol > 0) totCmpHtml = `<span class="cmp-badge cmp-sup">▲ Supérieur (+${fmtNum(totDiffVol)})</span>`;
+  else if (totDiffVol < 0) totCmpHtml = `<span class="cmp-badge cmp-inf">▼ Inférieur (${fmtNum(totDiffVol)})</span>`;
+  th += `<tr class="total-row"><td>Total</td><td></td>` + Array(12).fill('<td>—</td>').join('') + `<td class="num-fmt">${fmtNum(sumTargetVol)}</td><td class="num-fmt">${fmtDZD(sumTargetVal)}</td><td class="num-fmt">${fmtNum(sumFixedObj27)}</td><td style="text-align:center;">${totCmpHtml}</td></tr></tbody>`;
+  ah += `<tr class="total-row"><td>Total</td><td></td>` + Array(12).fill('<td>—</td>').join('') + `<td class="num-fmt">${fmtNum(sumActualVol)}</td><td class="num-fmt">${fmtNum(sumActualVol-sumTargetVol)}</td><td>${(totAtt*100).toFixed(1)}%</td></tr></tbody>`;
+  vh += `<tr class="total-row"><td>Total</td><td></td><td>—</td><td class="num-fmt">${fmtDZD(sumTargetVal)}</td><td class="num-fmt">${fmtDZD(sumActualVal)}</td><td class="num-fmt">${fmtDZD(sumActualVal-sumTargetVal)}</td><td>${(totAtt*100).toFixed(1)}%</td></tr></tbody>`;
+  document.getElementById('monthlyTargetTable').innerHTML = th;
+  document.getElementById('monthlyActualTable').innerHTML = ah;
+  document.getElementById('monthlyValueTable').innerHTML = vh;
+  document.getElementById('monthlyKpiGrid').innerHTML = `
+    <div class="kpi" style="border-top-color:#EC4899"><div class="label">Objectif 2027 (Valeur)</div><div class="val">${fmtDZD(sumTargetVal)}</div><div class="sub">${fmtNum(sumTargetVol)} unités</div></div>
+    <div class="kpi" style="border-top-color:#0284C7"><div class="label">Réalisé 2027 (Valeur)</div><div class="val">${fmtDZD(sumActualVal)}</div><div class="sub">${fmtNum(sumActualVol)} unités</div></div>
+    <div class="kpi" style="border-top-color:#22C55E"><div class="label">Écart Valeur vs Obj</div><div class="val">${fmtDZD(sumActualVal-sumTargetVal)}</div><div class="sub">${fmtNum(sumActualVol-sumTargetVol)} unités</div></div>
+    <div class="kpi" style="border-top-color:#1E254B"><div class="label">Taux d'Atteinte Global</div><div class="val">${(totAtt*100).toFixed(1)}%</div><div class="sub">Calcul auto Réal / Obj</div></div>
+  `;
+  const activeGammes = GAMMES.filter(g => selectedGammes.has(g));
+  if (charts.mGammeVal) charts.mGammeVal.destroy();
+  charts.mGammeVal = new Chart(document.getElementById('monthlyGammeValChart'), {
+    type: 'bar',
+    data: { labels: activeGammes, datasets: [
+      { label: 'Objectif 2027 (DZD)', data: activeGammes.map(g=>Math.round(gammeStats[g].targetVal)), backgroundColor: '#CBD5E1' },
+      { label: 'Réalisé 2027 (DZD)', data: activeGammes.map(g=>Math.round(gammeStats[g].actualVal)), backgroundColor: activeGammes.map(g=>GAMME_COLORS[g]) }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode:'index', intersect:false } }
+  });
+  if (charts.mGammeAtt) charts.mGammeAtt.destroy();
+  charts.mGammeAtt = new Chart(document.getElementById('monthlyGammeAttChart'), {
+    type: 'bar',
+    data: { labels: activeGammes, datasets: [{ label: '% Atteinte Valeur', data: activeGammes.map(g=>gammeStats[g].targetVal>0?+(gammeStats[g].actualVal/gammeStats[g].targetVal*100).toFixed(1):0), backgroundColor: activeGammes.map(g=>GAMME_COLORS[g]) }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: v => v + '%' } } } }
+  });
+  if (charts.mCurve) charts.mCurve.destroy();
+  charts.mCurve = new Chart(document.getElementById('monthlyCurveChart'), {
+    type: 'line',
+    data: { labels: MONTHS, datasets: [
+      { label: 'Objectif Mensuel (DZD)', data: monthTargetVal.map(Math.round), borderColor: '#EC4899', backgroundColor: 'rgba(236,72,153,0.12)', tension: 0.3, fill: true },
+      { label: 'Réalisé Mensuel (DZD)', data: monthActualVal.map(Math.round), borderColor: '#0284C7', backgroundColor: 'rgba(2,132,199,0.12)', tension: 0.3, fill: true }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode:'index', intersect:false } }
+  });
+}
+
+function updateMonthlyArr(field, pid, idx, val) {
+  state[field][pid][idx] = Number(val) || 0;
+  saveState();
+  renderAll();
+}
+function distributeAnnualTargetToMonthly() {
+  state.products.forEach(p => {
+    const w = SEASON_WEIGHTS[p.gamme] || Array(12).fill(1/12);
+    state.monthlyTarget2027[p.id] = w.map(x => Math.round((Number(p.obj27)||0) * x));
+  });
+  saveState(); renderAll();
+}
+function syncMonthlyTargetToObj27() {
+  state.products.forEach(p => { p.obj27 = (state.monthlyTarget2027[p.id]||[]).reduce((a,b)=>a+(Number(b)||0),0); });
+  saveState(); renderAll();
+}
+function exportMonthlyExcel() {
+  const headers = ['Gamme','Produit','Prix_DZD',...MONTHS.map(m=>'Obj_'+m),...MONTHS.map(m=>'Real_'+m),'Total_Obj_u','Total_Real_u','Obj_Valeur_DZD','Real_Valeur_DZD'];
+  const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let xmlRows = '<tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>';
+  state.products.forEach(p => {
+    ensureMonthlyArrays(p.id, p.obj27);
+    const tArr = state.monthlyTarget2027[p.id], aArr = state.monthlyActual2027[p.id], price = Number(p.price)||0;
+    const tVol = tArr.reduce((a,b)=>a+Number(b||0),0), aVol = aArr.reduce((a,b)=>a+Number(b||0),0);
+    const cells = [p.gamme, p.name, price, ...tArr, ...aArr, tVol, aVol, tVol*price, aVol*price];
+    xmlRows += '<tr>' + cells.map((c, ci) => `<td${ci>=2?' style="mso-number-format:\#\,\#\#0"':''}>${esc(c)}</td>`).join('') + '</tr>';
+  });
+  const xlsHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><table border="1">${xmlRows}</table></body></html>`;
+  const blob = new Blob(['\ufeff' + xlsHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'innoskin_ventes_mensuelles_2027.xls';
+  a.click();
+  showToast('Export Excel généré');
+}
+
+const DEFAULT_TABS = [
+  { id: 'history', label: "🕒 Historique Sauvegardes" },
+  { id: 'monthly2027', label: "📅 Ventes Mensuelles 2027" },
+  { id: 'quarterly2027', label: "📆 Trimestres 2027" },
+  { id: 'overview', label: "📊 Vue d'ensemble & Parts" },
+  { id: 'promos', label: "🎁 Offres Promo & ROI" },
+  { id: 'actions', label: "🎯 Actions & Dépenses 27" },
+  { id: 'visitplan', label: "🩺 Plan de Visite" },
+  { id: 'ratio', label: "⚖️ Ratio & ROI" },
+  { id: 'yoy', label: "📈 YoY Report" },
+  { id: 'pricing', label: "🏷️ Pricing" },
+  { id: 'editor', label: "✏️ Édition Directe" },
+  { id: 'separated', label: "🧮 Tableaux Liés (V/U/P)" },
+  { id: 'budgetsim', label: "🎛️ Simulateur Budget" }
+];
+const VISIT_CYCLES = [
+  { key: 'c1', cycle: 'Cycle 1 (1 Janvier -> 31 Jan)', month: 'JANVIER', closed: false },
+  { key: 'c2', cycle: 'Cycle 2 (01 Fev -> 28 Fev)', month: 'FEVRIER', closed: false },
+  { key: 'c3', cycle: 'Cycle 3 (01 Mars -> 31 Mars)', month: 'MARS', closed: false },
+  { key: 'c4', cycle: 'Cycle 4 (01 Avril -> 30 Avril)', month: 'AVRIL', closed: false },
+  { key: 'c5', cycle: 'Cycle 5 (01 Mai -> 31 Mai)', month: 'MAI', closed: false },
+  { key: 'c6', cycle: 'Cycle 6 (01 Juin -> 30 Juin)', month: 'JUIN', closed: false },
+  { key: 'c7', cycle: 'Cycle 7 (01 Juillet -> 31 Juillet)', month: 'JUILLET', closed: false },
+  { key: 'c8_aug', cycle: 'Aout', month: 'AOÛT', closed: true },
+  { key: 'c9', cycle: 'Cycle 8 (01 Sept -> 30 Sept)', month: 'SEPTEMBRE', closed: false },
+  { key: 'c10', cycle: 'Cycle 9 (01 Oct -> 31 Oct)', month: 'OCTOBRE', closed: false },
+  { key: 'c11', cycle: 'Cycle 10 (01 Nov -> 30 Nov)', month: 'NOVEMBRE', closed: false },
+  { key: 'c12', cycle: 'Cycle 11 (01 Dec -> 31 Dec)', month: 'DÉCEMBRE', closed: false }
+];
+const DEFAULT_VISIT_SPECIALTIES = [
+  { name: 'DERMATOLOGUE Ville', color: '#B4C6E7', rows: ['P1','P2','P3','R1','R2'] },
+  { name: 'DERMATOLOGUE Hospitalier', color: '#BDD7EE', rows: ['P1','P2','P3','R1','R2'] },
+  { name: 'MG esthétiques', color: '#E2EFDA', rows: ['P1','P2','R1','R2'] },
+  { name: 'MG PMI', color: '#FCE4D6', rows: ['P1','P2','R1','R2'] },
+  { name: 'PEDIATRE', color: '#F8CBAD', rows: ['P1','P2','P3','R1'] }
+];
+
+let activeTabId = 'overview';
+function getTabOrder() {
+  if (state.customTabOrder && Array.isArray(state.tabOrder) && state.tabOrder.length) {
+    const map = Object.fromEntries(DEFAULT_TABS.map(t => [t.id, t]));
+    const ordered = state.tabOrder.map(id => map[id]).filter(Boolean);
+    DEFAULT_TABS.forEach(t => { if (!ordered.some(x => x.id === t.id)) ordered.push(t); });
+    return ordered;
+  }
+  return [...DEFAULT_TABS];
+}
+function pickWelcomeUser(name) { setSaverName(name); document.querySelectorAll('#welcomeUserGrid .user-btn').forEach(b => b.classList.toggle('active', b.dataset.user === name)); }
+function handleWelcomeSnapshotUpload(ev) {
+  const file = ev.target.files && ev.target.files[0]; if (!file) return;
+  document.getElementById('welcomeSnapshotStatus').textContent = 'Chargement de ' + file.name + '...';
+  importLargeSnapshotFile(ev);
+  document.getElementById('welcomeSnapshotStatus').textContent = 'Snapshot chargé : ' + file.name;
+}
+function returnToWelcomeScreen() { syncSaverSelects(); document.getElementById('welcomeOverlay').classList.remove('hidden'); }
+function enterDashboard() { document.getElementById('welcomeOverlay').classList.add('hidden'); switchTab('history'); }
+
+function renderDynamicNav() {
+  const container = document.getElementById('navContainer'); if (!container) return;
+  container.innerHTML = getTabOrder().map(t => `<button class="nav-btn ${t.id === activeTabId ? 'active' : ''}" data-tab="${t.id}" onclick="switchTab('${t.id}')">${t.label}</button>`).join('');
+  renderTabOrderList();
+}
+const TAB_HEADERS = {
+  history: { title: 'Historique des Sauvegardes', subtitle: 'Stockage IndexedDB • Snapshots complets par utilisateur & import JSON' },
+  monthly2027: { title: 'Ventes Mensuelles 2027', subtitle: 'Objectifs & réalisations mensuels (volumes et valeurs DZD) • Calcul automatique' },
+  quarterly2027: { title: 'Trimestres 2027', subtitle: 'Agrégation T1–T4 par gamme et par produit • Réalisé vs Objectif DZD' },
+  overview: { title: "Vue d'ensemble & Parts", subtitle: 'Devise : Dinars algériens (<strong>DZD</strong>) • Multi-sélection gammes • Évolution & parts de marché' },
+  promos: { title: 'Offres Promo & ROI', subtitle: 'Simulation promotionnelle 2027 • Marge nette, investissement PLV & ROI' },
+  actions: { title: 'Actions & Dépenses 27', subtitle: 'Plan d’actions marketing 2027 • Croisé dynamique Canal × Gamme (DZD)' },
+  visitplan: { title: 'Plan de Visite', subtitle: 'Cycles médicaux & présentations/rappels par spécialité (modifiable)' },
+  ratio: { title: 'Ratio & ROI', subtitle: 'Ratio Dépenses Marketing / CA & ROI estimé par gamme (2027)' },
+  yoy: { title: 'Rapport YoY', subtitle: 'Croissance annuelle en valeur (DZD) et en volumes (2024–2027)' },
+  pricing: { title: 'Pricing', subtitle: 'Positionnement prix unitaires historiques (2025–2026) et actifs 2027 (DZD)' },
+  editor: { title: 'Édition Directe', subtitle: 'Modification directe des références, prix et volumes • Validation en temps réel' },
+  separated: { title: 'Tableaux Liés (V / U / P)', subtitle: 'Valeurs (DZD), Unités et Prix unitaires liés par formule' },
+  budgetsim: { title: 'Simulateur Budget 2027', subtitle: 'Simulation budgétaire dermocosmétique (DZD) • Allocations, fourchettes & export' }
+};
+function updateHeaderForTab(id) {
+  const info = TAB_HEADERS[id] || TAB_HEADERS.overview;
+  document.getElementById('headerTitle').textContent = info.title;
+  document.getElementById('headerSubtitle').innerHTML = info.subtitle;
+}
+function switchTab(id) {
+  activeTabId = id;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
+  updateHeaderForTab(id);
+}
+function toggleTabOrderPanel() { const el = document.getElementById('tabOrderPanel'); el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none'; renderTabOrderList(); }
+function renderTabOrderList() {
+  const list = document.getElementById('tabOrderList'); if (!list) return;
+  list.innerHTML = getTabOrder().map((t, idx) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;background:rgba(255,255,255,0.06);padding:4px 6px;border-radius:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.label}</span><div style="display:flex;gap:2px;"><button type="button" style="border:none;border-radius:4px;padding:2px 6px;cursor:pointer;" onclick="moveTab(${idx},-1)">▲</button><button type="button" style="border:none;border-radius:4px;padding:2px 6px;cursor:pointer;" onclick="moveTab(${idx},1)">▼</button></div></div>`).join('');
+}
+function moveTab(idx, delta) {
+  const tabs = getTabOrder(), target = idx + delta;
+  if (target < 0 || target >= tabs.length) return;
+  const [item] = tabs.splice(idx, 1); tabs.splice(target, 0, item);
+  state.tabOrder = tabs.map(t => t.id); renderDynamicNav();
+}
+async function saveTabOrder() { state.customTabOrder = true; state.tabOrder = getTabOrder().map(t => t.id); await saveSnapshot(true); showToast('Position des onglets sauvegardée'); }
+
+function ensureVisitPlanState() {
+  if (!state.visitPlan) state.visitPlan = { specialties: JSON.parse(JSON.stringify(DEFAULT_VISIT_SPECIALTIES)), cells: {} };
+}
+function renderVisitPlan() {
+  ensureVisitPlanState();
+  const tbl = document.getElementById('visitPlanTable'); if (!tbl) return;
+  const productOptions = [''].concat((state.products || []).map(p => p.name));
+  let html = '<thead><tr><th style="background:#F1F5F9;color:#0F172A;">Spécialité</th><th style="background:#F1F5F9;color:#0F172A;">Présentation / Rappel</th>';
+  VISIT_CYCLES.forEach(c => html += `<th style="background:${c.closed ? '#E07A7A' : '#8ED1E8'};color:#0F172A;text-align:center;">${c.cycle}</th>`);
+  html += '</tr><tr><th style="background:#FFF2CC;color:#0F172A;">Spécialité</th><th style="background:#FFF2CC;color:#0F172A;">Présentation / Rappel</th>';
+  VISIT_CYCLES.forEach(c => html += `<th style="background:${c.closed ? '#D9534F' : '#70AD47'};color:#fff;text-align:center;">${c.month}</th>`);
+  html += '</tr></thead><tbody>';
+  state.visitPlan.specialties.forEach((sp, sIdx) => {
+    (sp.rows || ['P1','P2','R1','R2']).forEach((slot, rIdx) => {
+      html += '<tr>';
+      if (rIdx === 0) html += `<td rowspan="${sp.rows.length}" style="background:${sp.color || '#E2E8F0'};font-weight:700;text-align:center;vertical-align:middle;color:#0F172A;">${sp.name}</td>`;
+      html += `<td style="font-weight:700;text-align:center;background:#F8FAFC;">${slot}</td>`;
+      VISIT_CYCLES.forEach(c => {
+        const key = `${sIdx}_${rIdx}_${c.key}`, val = state.visitPlan.cells[key] || '';
+        if (c.closed) html += `<td style="background:#D9534F;padding:0;"></td>`;
+        else {
+          const opts = productOptions.map(opt => `<option value="${opt.replace(/"/g,'&quot;')}" ${opt===val?'selected':''}>${opt || '— Choisir produit —'}</option>`).join('');
+          html += `<td style="padding:3px;background:#fff;"><select style="width:100%;min-width:140px;padding:4px;border:1px solid #CBD5E1;border-radius:5px;font-size:11.5px;" onchange="updateVisitCell('${key}',this.value)">${opts}</select></td>`;
+        }
+      });
+      html += '</tr>';
+    });
+    html += `<tr><td colspan="${2 + VISIT_CYCLES.length}" style="background:#0F172A;padding:3px;"></td></tr>`;
+  });
+  tbl.innerHTML = html + '</tbody>';
+}
+function updateVisitCell(key, val) { ensureVisitPlanState(); state.visitPlan.cells[key] = val; saveState(); }
+function addVisitSpecialty() {
+  ensureVisitPlanState(); const name = prompt('Nom de la spécialité :'); if (!name) return;
+  state.visitPlan.specialties.push({ name, color: '#E0E7FF', rows: ['P1','P2','R1','R2'] });
+  saveState(); renderVisitPlan();
+}
+
+function renderRatioROI() {
+  const tbl = document.getElementById('ratioRoiTable'); if (!tbl) return;
+  const active = GAMMES.filter(g => selectedGammes.has(g));
+  const marginPct = (Number(document.getElementById('ratioMarginInput')?.value) || 70) / 100;
+  const marqueMode = document.getElementById('ratioMarqueMode')?.value || 'none';
+  const caGamme27 = {}; GAMMES.forEach(g => caGamme27[g] = 0);
+  (state.products || []).forEach(p => {
+    const g = GAMMES.includes(p.gamme) ? p.gamme : 'Sebiopur';
+    caGamme27[g] += (Number(p.obj27)||0) * (Number(p.price)||Number(p.price26)||Number(p.price25)||0);
+  });
+  const depGamme = {}; GAMMES.forEach(g => depGamme[g] = 0);
+  let depMarque = 0;
+  (state.actions || []).forEach(a => {
+    const b = Number(a.budget27)||0;
+    if (GAMMES.includes(a.gamme)) depGamme[a.gamme] += b; else if (a.gamme === 'MARQUE') depMarque += b;
+  });
+  const totCaActive = active.reduce((s,g)=>s+(caGamme27[g]||0),0);
+  let html = `<thead><tr><th>Gamme</th><th>CA Obj 2027 (DZD)</th><th>Dépenses 2027 (DZD)</th><th>Ratio Dép. / CA</th><th>Jauge Ratio</th><th>Marge Est. (DZD)</th><th>ROI Est.</th><th>Verdict</th></tr></thead><tbody>`;
+  let sumCa = 0, sumDep = 0, sumMarge = 0;
+  const chartLabels = [], chartRatios = [], chartRois = [], chartColors = [];
+  active.forEach(g => {
+    const ca = caGamme27[g] || 0;
+    const dep = (depGamme[g] || 0) + ((marqueMode === 'pro_ca' && totCaActive > 0) ? depMarque * (ca / totCaActive) : 0);
+    const marge = ca * marginPct, ratio = ca > 0 ? (dep / ca) * 100 : null, roi = dep > 0 ? ((marge - dep) / dep) * 100 : null;
+    sumCa += ca; sumDep += dep; sumMarge += marge;
+    let ratioCls = 'cell-good', verdict = '<span class="badge-good">VERT • BON</span>', barColor = '#16A34A';
+    if (ratio === null) { ratioCls = ''; verdict = '—'; barColor = '#94A3B8'; }
+    else if (ratio > 20) { ratioCls = 'cell-bad'; verdict = '<span class="badge-bad">ROUGE • MAUVAIS</span>'; barColor = '#DC2626'; }
+    else if (ratio > 12) { ratioCls = 'cell-mid'; verdict = '<span class="badge-mid">JAUNE • MOYEN</span>'; barColor = '#D97706'; }
+    html += `<tr><td><span class="dot" style="background:${GAMME_COLORS[g]}"></span> <strong>${g}</strong></td><td class="num-fmt">${fmtDZD(ca)}</td><td class="num-fmt">${fmtDZD(dep)}</td><td class="${ratioCls}">${ratio===null?'—':ratio.toFixed(1)+'%'}</td><td style="text-align:left;"><div class="ratio-bar-wrap"><div class="ratio-bar-fill" style="width:${Math.min(100,(ratio||0)*2.5)}%;background:${barColor};"></div></div></td><td class="num-fmt">${fmtDZD(marge)}</td><td>${roi===null?'—':Math.round(roi)+'%'}</td><td style="text-align:center;">${verdict}</td></tr>`;
+    chartLabels.push(g); chartRatios.push(ratio===null?0:+ratio.toFixed(1)); chartRois.push(roi===null?0:Math.round(roi)); chartColors.push(barColor);
+  });
+  const marqueStandaloneDep = (marqueMode === 'pro_ca') ? 0 : depMarque;
+  sumDep += marqueStandaloneDep;
+  html += `<tr style="background:#F8FAFC;font-weight:700;"><td><span class="dot" style="background:#1E254B"></span> <strong>MARQUE</strong></td><td class="num-fmt">—</td><td class="num-fmt">${fmtDZD(marqueStandaloneDep)}</td><td>—</td><td></td><td class="num-fmt">—</td><td>—</td><td style="text-align:center;">MARQUE</td></tr>`;
+  const totRatio = sumCa > 0 ? (sumDep / sumCa) * 100 : null, totRoi = sumDep > 0 ? ((sumMarge - sumDep) / sumDep) * 100 : null;
+  html += `<tr class="total-row"><td>Total</td><td class="num-fmt">${fmtDZD(sumCa)}</td><td class="num-fmt">${fmtDZD(sumDep)}</td><td>${totRatio===null?'—':totRatio.toFixed(1)+'%'}</td><td></td><td class="num-fmt">${fmtDZD(sumMarge)}</td><td>${totRoi===null?'—':Math.round(totRoi)+'%'}</td><td></td></tr></tbody>`;
+  tbl.innerHTML = html;
+  document.getElementById('ratioKpiGrid').innerHTML = `
+    <div class="kpi" style="border-top-color:#1E254B"><div class="label">CA Obj 2027 (Actif)</div><div class="val">${fmtDZD(sumCa)}</div><div class="sub">${active.length} gammes + MARQUE</div></div>
+    <div class="kpi" style="border-top-color:#F97316"><div class="label">Dépenses Marketing 2027</div><div class="val">${fmtDZD(sumDep)}</div><div class="sub">Synchronisé actions</div></div>
+    <div class="kpi" style="border-top-color:#16A34A"><div class="label">Ratio Global Dép. / CA</div><div class="val">${totRatio===null?'—':totRatio.toFixed(1)+'%'}</div><div class="sub">Repère : ≤12% bon</div></div>
+    <div class="kpi" style="border-top-color:#0284C7"><div class="label">ROI Global Estimé</div><div class="val">${totRoi===null?'—':Math.round(totRoi)+'%'}</div><div class="sub">Marge ${Math.round(marginPct*100)}%</div></div>
+  `;
+  if (charts.ratioGamme) charts.ratioGamme.destroy();
+  charts.ratioGamme = new Chart(document.getElementById('ratioGammeChart'), { type: 'bar', data: { labels: chartLabels, datasets: [{ label: 'Ratio Dépenses / CA (%)', data: chartRatios, backgroundColor: chartColors }] }, options: { responsive: true, maintainAspectRatio: false } });
+  if (charts.roiGamme) charts.roiGamme.destroy();
+  charts.roiGamme = new Chart(document.getElementById('roiGammeChart'), { type: 'bar', data: { labels: chartLabels, datasets: [{ label: 'ROI Estimé (%)', data: chartRois, backgroundColor: '#16A34A' }] }, options: { responsive: true, maintainAspectRatio: false } });
+}
+
+function buildGlobalEvolutionChart(canvasId, byGamme, metricKeys, unitLabel) {
+  const active = GAMMES.filter(g => selectedGammes.has(g));
+  const labels = ['Réa-24','Réa-25','Réa-26','Réa-27'];
+  const totals = metricKeys.map(k => active.reduce((s,g) => s + (byGamme[g][k] || 0), 0));
+  const yoyPct = totals.map((v, i) => i === 0 ? null : (totals[i-1] > 0 ? +(((v - totals[i-1]) / totals[i-1]) * 100).toFixed(1) : null));
+  if (charts[canvasId]) charts[canvasId].destroy();
+  charts[canvasId] = new Chart(document.getElementById(canvasId), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { type: 'bar', label: unitLabel === 'DZD' ? 'CA Global (DZD)' : 'Volumes Globaux (u)', data: totals.map(Math.round), backgroundColor: ['#94A3B8','#64748B','#1E254B','#0284C7'], yAxisID: 'y' },
+      { type: 'line', label: 'Évolution vs N-1 (%)', data: yoyPct, borderColor: '#16A34A', backgroundColor: '#16A34A', tension: 0.25, yAxisID: 'y1' }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { type: 'linear', position: 'left' }, y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false } } } }
+  });
+}
+
+function renderAll() {
+  renderFilterPills();
+  const byGamme = computeByGamme();
+  renderKPIs(byGamme);
+  buildStackedChart('stackedValueChart', byGamme, ['val24','val25','val26','valRea27','val27'], 'DZD');
+  buildStackedChart('stackedUnitsChart', byGamme, ['vol24','vol25','vol26','rea27','obj27'], 'u');
+  buildGroupedChart('groupedValueChart', byGamme, ['val24','val25','val26','valRea27','val27'], 'DZD');
+  buildGroupedChart('groupedUnitsChart', byGamme, ['vol24','vol25','vol26','rea27','obj27'], 'u');
+  buildGlobalEvolutionChart('globalRevEvolutionChart', byGamme, ['val24','val25','val26','valRea27'], 'DZD');
+  buildGlobalEvolutionChart('globalVolEvolutionChart', byGamme, ['vol24','vol25','vol26','rea27'], 'u');
+  renderTables(byGamme);
+  renderPromos();
+  renderActionsAndPivot();
+  renderDynamicNav();
+  renderVisitPlan();
+  renderQuarterly2027(state.products.filter(p => selectedGammes.has(p.gamme)));
+  renderRatioROI();
+  renderHistoryTable();
+  renderBudgetSimulator();
+  updateHeaderForTab(activeTabId);
+}
+
+const SIM_DEFAULT_POSTS = [
+  { id: 'marketing', name: 'Marketing & Commercial', min: 30, max: 45, pct: 35.0, color: '#1f5c4d', desc: 'Visite médicale, échantillonnage, publicité digitale, RP, PLV, commissions distributeurs.' },
+  { id: 'production', name: 'Production (COGS)', min: 20, max: 30, pct: 25.0, color: '#2b6cb0', desc: 'Matières premières, packaging (airless, tubes), conditionnement, énergie usine, amortissement.' },
+  { id: 'salaires', name: 'Salaires & Charges', min: 15, max: 25, pct: 18.0, color: '#7b4b94', desc: 'Équipes production, qualité, R&D, marketing, force de vente et fonctions support.' },
+  { id: 'rd', name: 'R&D, Réglementaire & Qualité', min: 5, max: 12, pct: 7.0, color: '#c05621', desc: 'Formulation, tests cliniques/tolérance, DIP, certifications (ISO 22716).' },
+  { id: 'logistique', name: 'Fonctionnement & Logistique', min: 8, max: 15, pct: 10.0, color: '#4a5568', desc: 'Loyers, stockage, transport/livraison, assurances, frais bancaires et IT.' },
+  { id: 'marge', name: 'Marge nette / Réinvestissement', min: 5, max: 15, pct: 5.0, color: '#2f855a', desc: 'Bénéfice net avant impôts, remboursement d\'emprunts, autofinancement lancements.' }
+];
+
+function getDashboardTotalsDZD() {
+  const byGamme = computeByGamme();
+  let rea26 = 0, obj27 = 0;
+  GAMMES.forEach(g => {
+    rea26 += (byGamme[g] && byGamme[g].val26) || 0;
+    obj27 += (byGamme[g] && byGamme[g].val27) || 0;
+  });
+  const actions27 = (state.actions || []).reduce((s, a) => s + (Number(a.budget27) || 0), 0);
+  const actions26 = (state.actions || []).reduce((s, a) => s + (Number(a.budget26) || 0), 0);
+  return { rea26, obj27, actions26, actions27 };
+}
+
+function ensureBudgetSimState() {
+  const totals = getDashboardTotalsDZD();
+  if (!state.budgetSim || !Array.isArray(state.budgetSim.posts) || state.budgetSim.posts.length !== 6) {
+    state.budgetSim = {
+      baseMode: 'obj27',
+      baseAmount: totals.obj27 || 520484950,
+      lockMode: 'free',
+      posts: JSON.parse(JSON.stringify(SIM_DEFAULT_POSTS))
+    };
+  } else {
+    if (state.budgetSim.baseMode === 'obj27' && totals.obj27 > 0) state.budgetSim.baseAmount = totals.obj27;
+    if (state.budgetSim.baseMode === 'rea26' && totals.rea26 > 0) state.budgetSim.baseAmount = totals.rea26;
+  }
+}
+
+function simChangeBaseMode(mode) {
+  ensureBudgetSimState();
+  const totals = getDashboardTotalsDZD();
+  state.budgetSim.baseMode = mode;
+  if (mode === 'obj27') state.budgetSim.baseAmount = totals.obj27;
+  if (mode === 'rea26') state.budgetSim.baseAmount = totals.rea26;
+  saveState();
+  renderBudgetSimulator();
+}
+
+function simChangeBaseAmount(val) {
+  ensureBudgetSimState();
+  state.budgetSim.baseMode = 'custom';
+  state.budgetSim.baseAmount = Math.max(0, Number(val) || 0);
+  saveState();
+  renderBudgetSimulator();
+}
+
+function simChangeLockMode(mode) {
+  ensureBudgetSimState();
+  state.budgetSim.lockMode = mode;
+  saveState();
+}
+
+function simToggleLockMarketing10(locked) {
+  ensureBudgetSimState();
+  state.budgetSim.lockMarketing10 = !!locked;
+  if (locked) {
+    const posts = state.budgetSim.posts;
+    const mIdx = posts.findIndex(p => p.id === 'marketing');
+    if (mIdx >= 0) {
+      const prev = Number(posts[mIdx].pct) || 0;
+      posts[mIdx].pct = 10.0;
+      const delta = 10.0 - prev;
+      const mode = state.budgetSim.lockMode || 'free';
+      if (mode === 'margin') {
+        const marginIdx = posts.length - 1;
+        if (marginIdx !== mIdx) posts[marginIdx].pct = Math.max(0, +(posts[marginIdx].pct - delta).toFixed(1));
+      } else if (mode === 'proportional') {
+        const freeIndices = posts.map((_, i) => i).filter(i => i !== mIdx);
+        const freeSum = freeIndices.reduce((s, i) => s + (Number(posts[i].pct) || 0), 0);
+        if (freeSum > 0) {
+          freeIndices.forEach(i => {
+            posts[i].pct = Math.max(0, +(posts[i].pct - delta * (posts[i].pct / freeSum)).toFixed(1));
+          });
+        }
+      }
+    }
+  }
+  saveState();
+  renderBudgetSimulator();
+  showToast(locked ? 'Marketing verrouillé à 10 %' : 'Verrou Marketing levé');
+}
+
+function simUpdatePct(idx, newPct) {
+  ensureBudgetSimState();
+  const posts = state.budgetSim.posts;
+  const lockedMkt = !!state.budgetSim.lockMarketing10;
+  const mIdx = posts.findIndex(p => p.id === 'marketing');
+  if (lockedMkt && idx === mIdx) {
+    posts[mIdx].pct = 10.0;
+    renderBudgetSimulator();
+    return;
+  }
+  const oldPct = Number(posts[idx].pct) || 0;
+  const val = Math.max(0, Math.min(100, Number(newPct) || 0));
+  posts[idx].pct = val;
+  const delta = val - oldPct;
+  const mode = state.budgetSim.lockMode || 'free';
+
+  if (mode === 'margin') {
+    const marginIdx = posts.length - 1;
+    if (idx !== marginIdx) {
+      posts[marginIdx].pct = Math.max(0, +(posts[marginIdx].pct - delta).toFixed(1));
+    }
+  } else if (mode === 'proportional') {
+    const freeIndices = posts.map((_, i) => i).filter(i => i !== idx && !(lockedMkt && i === mIdx));
+    const freeSum = freeIndices.reduce((s, i) => s + (Number(posts[i].pct) || 0), 0);
+    if (freeSum > 0 && delta !== 0) {
+      freeIndices.forEach(i => {
+        posts[i].pct = Math.max(0, +(posts[i].pct - delta * (posts[i].pct / freeSum)).toFixed(1));
+      });
+    }
+  }
+  saveState();
+  renderBudgetSimulator();
+}
+
+function simNormalize100() {
+  ensureBudgetSimState();
+  const posts = state.budgetSim.posts;
+  const lockedMkt = !!state.budgetSim.lockMarketing10;
+  const mIdx = posts.findIndex(p => p.id === 'marketing');
+  if (lockedMkt && mIdx >= 0) {
+    posts[mIdx].pct = 10.0;
+    const freeIndices = posts.map((_, i) => i).filter(i => i !== mIdx);
+    const freeSum = freeIndices.reduce((s, i) => s + (Number(posts[i].pct) || 0), 0);
+    if (freeSum > 0) {
+      freeIndices.forEach(i => { posts[i].pct = Number(((posts[i].pct / freeSum) * 90).toFixed(1)); });
+      const diff = Number((90 - freeIndices.reduce((s, i) => s + posts[i].pct, 0)).toFixed(1));
+      const lastFree = freeIndices[freeIndices.length - 1];
+      posts[lastFree].pct = Number((posts[lastFree].pct + diff).toFixed(1));
+    }
+  } else {
+    const sum = posts.reduce((a, p) => a + (Number(p.pct) || 0), 0);
+    if (sum <= 0) return;
+    posts.forEach(p => { p.pct = Number(((p.pct / sum) * 100).toFixed(1)); });
+    const diff = Number((100 - posts.reduce((a, p) => a + p.pct, 0)).toFixed(1));
+    posts[posts.length - 1].pct = Number((posts[posts.length - 1].pct + diff).toFixed(1));
+  }
+  saveState();
+  renderBudgetSimulator();
+  showToast('Allocations normalisées à 100 %');
+}
+
+function simApplyMidpoints() {
+  ensureBudgetSimState();
+  const mids = [37.5, 25.0, 20.0, 8.5, 11.5, 10.0];
+  state.budgetSim.posts.forEach((p, i) => { p.pct = mids[i]; });
+  if (state.budgetSim.lockMarketing10) {
+    const mIdx = state.budgetSim.posts.findIndex(p => p.id === 'marketing');
+    if (mIdx >= 0) state.budgetSim.posts[mIdx].pct = 10.0;
+  }
+  saveState();
+  renderBudgetSimulator();
+  showToast('Fourchettes types appliquées');
+}
+
+function simResetDefaults() {
+  const totals = getDashboardTotalsDZD();
+  state.budgetSim = {
+    baseMode: 'obj27',
+    baseAmount: totals.obj27 || 520484950,
+    lockMode: 'free',
+    lockMarketing10: false,
+    posts: JSON.parse(JSON.stringify(SIM_DEFAULT_POSTS))
+  };
+  saveState();
+  renderBudgetSimulator();
+  showToast('Simulateur réinitialisé');
+}
+
+function simExportExcel() {
+  ensureBudgetSimState();
+  const sim = state.budgetSim;
+  const base = Number(sim.baseAmount) || 0;
+  const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const headers = ['Poste', 'Min %', 'Max %', 'Allocation %', 'Montant (DZD)', 'Statut Fourchette'];
+  let rows = '<tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>';
+  let sumPct = 0, sumAmt = 0;
+  sim.posts.forEach(p => {
+    const pct = Number(p.pct) || 0;
+    const amt = Math.round(base * (pct / 100));
+    sumPct += pct; sumAmt += amt;
+    const status = (pct < p.min || pct > p.max) ? 'Hors fourchette' : 'Dans fourchette';
+    rows += `<tr><td>${esc(p.name)}</td><td>${p.min}</td><td>${p.max}</td><td>${pct.toFixed(1)}</td><td>${amt}</td><td>${status}</td></tr>`;
+  });
+  rows += `<tr style="font-weight:bold;background:#EEF2FF;"><td>Total</td><td></td><td></td><td>${sumPct.toFixed(1)}</td><td>${sumAmt}</td><td></td></tr>`;
+  const xlsHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><table border="1">${rows}</table></body></html>`;
+  const blob = new Blob(['﻿' + xlsHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'simulateur_budget_innoskin_2027.xls';
+  a.click();
+  showToast('Export Excel de la simulation généré');
+}
+
+function renderBudgetSimulator() {
+  const container = document.getElementById('simPostsContainer');
+  if (!container) return;
+  ensureBudgetSimState();
+  const sim = state.budgetSim;
+  const base = Number(sim.baseAmount) || 0;
+  const totals = getDashboardTotalsDZD();
+
+  document.getElementById('simBaseMode').value = sim.baseMode || 'obj27';
+  document.getElementById('simBaseAmount').value = Math.round(base);
+  document.getElementById('simLockMode').value = sim.lockMode || 'free';
+  const lockChk = document.getElementById('simLockMarketing10');
+  if (lockChk) lockChk.checked = !!sim.lockMarketing10;
+
+  const sumPct = sim.posts.reduce((a, p) => a + (Number(p.pct) || 0), 0);
+  const sumDzd = base * (sumPct / 100);
+  const diffDzd = sumDzd - base;
+  const mktPost = sim.posts.find(p => p.id === 'marketing');
+  const mktSim = base * ((mktPost ? mktPost.pct : 0) / 100);
+  const deltaAct = totals.actions27 > 0 ? ((mktSim - totals.actions27) / totals.actions27) * 100 : null;
+
+  let badge = `<span class="sim-badge-ok">Équilibré (100 %)</span>`;
+  if (Math.abs(sumPct - 100) > 5) badge = `<span class="sim-badge-err">Écart ${(sumPct - 100).toFixed(1)} pts</span>`;
+  else if (Math.abs(sumPct - 100) >= 0.05) badge = `<span class="sim-badge-warn">Écart ${(sumPct - 100).toFixed(1)} pts</span>`;
+
+  document.getElementById('simKpiGrid').innerHTML = `
+    <div class="kpi" style="border-top-color:#1E254B"><div class="label">Assiette budgétaire</div><div class="val">${fmtDZD(base)}</div><div class="sub">Réa. 2026 : ${fmtDZD(totals.rea26)}</div></div>
+    <div class="kpi" style="border-top-color:#16A34A"><div class="label">Total alloué (%)</div><div class="val">${sumPct.toFixed(1).replace('.', ',')} %</div><div class="sub">${badge}</div></div>
+    <div class="kpi" style="border-top-color:#0284C7"><div class="label">Total alloué (DZD)</div><div class="val">${fmtDZD(sumDzd)}</div><div class="sub">Écart : ${diffDzd >= 0 ? '+' : ''}${fmtDZD(diffDzd)}</div></div>
+    <div class="kpi" style="border-top-color:#D97706"><div class="label">Marketing Sim vs Actions 27</div><div class="val">${deltaAct === null ? '—' : (deltaAct >= 0 ? '+' : '') + deltaAct.toFixed(1) + ' %'}</div><div class="sub">Actions 27 : ${fmtDZD(totals.actions27)}</div></div>
+  `;
+
+  container.innerHTML = '';
+  sim.posts.forEach((p, idx) => {
+    const amt = base * ((Number(p.pct) || 0) / 100);
+    const out = p.pct < p.min || p.pct > p.max;
+    const div = document.createElement('div');
+    div.className = 'sim-post';
+    div.innerHTML = `
+      <div class="sim-post-top">
+        <div class="sim-post-title"><span class="sim-swatch" style="background:${p.color}"></span>${p.name}</div>
+        <div class="${out ? 'sim-out' : ''}" style="font-size:12px;">Réf. : ${p.min} % – ${p.max} % ${out ? '(hors fourchette)' : ''}</div>
+      </div>
+      <div class="sim-post-inputs">
+        <input type="range" min="0" max="80" step="0.5" value="${p.pct}" ${sim.lockMarketing10 && p.id === 'marketing' ? 'disabled' : ''} oninput="simUpdatePct(${idx}, this.value)">
+        <input type="number" class="sim-pct-input" min="0" max="100" step="0.5" value="${p.pct}" ${sim.lockMarketing10 && p.id === 'marketing' ? 'disabled' : ''} onchange="simUpdatePct(${idx}, this.value)">
+        <div class="sim-amt-col">${fmtDZD(amt)}</div>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">${p.desc}</div>
+    `;
+    container.appendChild(div);
+  });
+
+  const bar = document.getElementById('simBarStack');
+  const tbody = document.getElementById('simSummaryTbody');
+  bar.innerHTML = '';
+  tbody.innerHTML = '';
+  sim.posts.forEach(p => {
+    const amt = base * ((Number(p.pct) || 0) / 100);
+    const seg = document.createElement('div');
+    seg.className = 'sim-bar-seg';
+    seg.style.width = Math.max(0, p.pct) + '%';
+    seg.style.background = p.color;
+    seg.title = `${p.name}: ${p.pct.toFixed(1)}%`;
+    bar.appendChild(seg);
+    tbody.innerHTML += `<tr><td><span class="sim-swatch" style="background:${p.color};margin-right:6px;"></span>${p.name}</td><td>${p.min}–${p.max} %</td><td class="num-fmt">${Number(p.pct).toFixed(1)} %</td><td class="num-fmt"><strong>${fmtDZD(amt)}</strong></td></tr>`;
+  });
+
+  if (charts.simCompare) charts.simCompare.destroy();
+  charts.simCompare = new Chart(document.getElementById('simCompareChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Marketing Simulé', 'Actions 2027 (Dashboard)', 'Actions 2026 (Dashboard)'],
+      datasets: [{
+        label: 'DZD',
+        data: [Math.round(mktSim), Math.round(totals.actions27), Math.round(totals.actions26)],
+        backgroundColor: ['#1f5c4d', '#1E254B', '#94A3B8']
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+}
+
+initIdentityAuth();
+</script>
+<div class="toast" id="toastBox"></div>
+</body>
+</html>
